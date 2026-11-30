@@ -4,7 +4,7 @@ Custom firmware for the Zigbee module inside the Tuya ZY-M100-24GV2 24 GHz prese
 (`TS0601` / `_TZE204_7gclukjs`, also sold as Wenzhi WZ-M100-W). It stops the sensor from flooding
 your Zigbee network, and it installs over the air from Zigbee2MQTT: no soldering, no Tuya hub.
 
-Support for the ZY-M100-24GV3 (`_TZE204_ya4ft0w4`) is [being tested](#zy-m100-24gv3).
+The ZY-M100-24GV3 (`_TZE204_ya4ft0w4`) is supported from v1.0.4, see [below](#zy-m100-24gv3).
 
 Measured on a converted sensor: traffic went from 35–120 messages a minute to 4 in 3 minutes, and presence
 still reports instantly. Details in [verification](docs/verification.md#on-hardware).
@@ -46,8 +46,8 @@ stock uses the same method romasku/tuya-zigbee-switch uses for 180+ Tuya device 
 
 - Zigbee2MQTT 2.x. Tested against 2.14.2.
 - The sensor paired and working in z2m, showing up as `ZY-M100-24GV2` with manufacturer
-  `_TZE204_7gclukjs`. The 24GV3 is in testing, see [below](#zy-m100-24gv3). Other ZY-M100
-  variants use different hardware or DPs and are **not** supported.
+  `_TZE204_7gclukjs`, or as `ZY-M100-24GV3` with `_TZE204_ya4ft0w4`. Other ZY-M100 variants
+  use different hardware or DPs and are **not** supported.
 - The sensor close to the coordinator or a router, on stable power.
 
 ### ZY-M100-24GV3
@@ -55,17 +55,14 @@ stock uses the same method romasku/tuya-zigbee-switch uses for 180+ Tuya device 
 | Sensor | Manufacturer | Status |
 |---|---|---|
 | ZY-M100-24GV2 | `_TZE204_7gclukjs` | Supported |
-| ZY-M100-24GV3 | `_TZE204_ya4ft0w4` | **In testing**, pre-release only |
+| ZY-M100-24GV3 | `_TZE204_ya4ft0w4` | Supported from v1.0.4 |
 | ZY-M100-24GV3 | `_TZE200_ya4ft0w4` | Not supported, different Zigbee module |
 | ZY-M100-24GV3 | `_TZE204_gkfbdvyx`, `_TZE200_gkfbdvyx` | Not supported, different radar firmware |
 
-The V3 test build is [v1.0.4-rc1](https://github.com/jkaberg/M100_24Ghz_radar/releases/tag/v1.0.4-rc1).
-It runs on one tester's V3: presence and illuminance work. Distance, changing settings and
-long-term running are not confirmed yet. The regular releases below don't offer anything to a V3.
-
-There is no way back to the stock firmware over the air, and a module that never comes back on
-Zigbee needs a wired flash. If you're OK with that and want to help, convert one unit and follow
-[issue #1](https://github.com/jkaberg/M100_24Ghz_radar/issues/1), which has the instructions.
+The V3 is converted the same way as the V2 and also shows up as `ZY-M100-24GV2-ZRD` afterwards.
+Confirmed on two V3 units in [issue #1](https://github.com/jkaberg/M100_24Ghz_radar/issues/1):
+OTA from the index, presence, illuminance, distance and setting writes. The V3 radar allows a
+`presence_timeout` up to 15000 s (V2: 1500 s).
 
 ## Install
 
@@ -120,7 +117,9 @@ For later updates, unpack a newer zip over the old files and restart z2m.
    the chip's own update slots (a few seconds, maybe a restart or two, which is safe) and then
    joins again with the same IEEE address.
 3. That's it: z2m re-interviews and reconfigures it by itself, and it shows up as
-   `ZY-M100-24GV2-ZRD`.
+   `ZY-M100-24GV2-ZRD`. The log may show a couple of `Failed to configure ... has no input
+   cluster msOccupancySensing` errors right after it rejoins. That's z2m still using the stock
+   device's cluster list, it goes away after the re-interview a few seconds later.
 
 ### Later updates
 

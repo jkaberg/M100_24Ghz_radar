@@ -306,6 +306,7 @@ Open risks:
 - The flash page at 0x0801F800 is outside the dump. If the real chip has 64 KiB, the DP101 path
   could fault [inf]. Test one DP101 write on hardware before relying on item 4.
 - Radar-SoC persistence of sens/range/timeout over a power cut is unknown.
-- One V3 unit runs v1.0.4-rc1 (issue #1, [verification](verification.md#on-hardware)): state,
-  presence and lux work. Distance, writes and the 72 h reset are not checked on it yet.
+- Two V3 units run v1.0.4-rc1 (issue #1, [verification](verification.md#on-hardware)): OTA from
+  the index, state, presence, lux, distance and setting writes work. The 72 h reset is not
+  confirmed yet.
   `_TZE200_ya4ft0w4` and `gkfbdvyx` are other firmware.

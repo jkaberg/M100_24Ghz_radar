@@ -60,6 +60,17 @@ Test unit (`_TZE204_7gclukjs`, stock Zigbee module 1.0.10 / MCU 1.0.0), z2m 2.14
 | Traffic | 9 publishes in 8 min in the posted log. `presence_state` follows `occupancy` by 10 s, as on the V2 |
 | Distance, setting writes, 72 h MCU restart | Not tested yet |
 
+Second unit, reported by Suschibomber in issue #1, 2026-11-30 (debug log attached there):
+
+| Step | Result |
+|---|---|
+| Stock → v1.0.04 over the air | Offered by the OTA index: stock `manufacturerCode` 4417 (0x1141), `imageType` 54179 (0xd3a3). 987 s, rejoined by itself as `Radar-ZRD` / `ZY-M100-ZRD_1` / `v1.0.04` |
+| Configure | Two `has no input cluster msOccupancySensing` errors while z2m still had the stock cluster list, then a re-interview and "Successfully configured (definition v1.0.3)" without user action |
+| Values | Sensitivities read 5/5 right after the update. The GD32 is not reset by the module OTA, so these are most likely values written on the stock firmware [inf]. Range 150–675 cm, timeout 30 s read from the MCU |
+| Distance | `distance_report_interval` 5: reports every ~5 s, following the target from 4.2 m to 0.7 m |
+| Setting writes | `move_sensitivity` 6, `presence_sensitivity` 6, `presence_timeout` 45: each acked and reported back by the MCU |
+| 72 h MCU restart | Running on both units, results to follow in issue #1 |
+
 ## Residual risk
 
 Before the first flash the estimates were roughly 90–95 % that the stock module installs the

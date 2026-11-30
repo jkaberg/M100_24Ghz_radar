@@ -46,12 +46,7 @@ jobs:
       - name: bundle
         # dist/release: OTA images, both converters, an OTA index pointing at this release's
         # assets (z2m_ota_index.json), the offline zip and SHA256SUMS
-        # pre-releases (tags with a suffix, v1.0.4-rc1) also offer the first image to the 24GV3
-        # while that is in testing; full releases stay 24GV2-only until it is confirmed
-        run: |
-          extra=
-          case "$GITHUB_REF_NAME" in *-*) extra=--with-v3 ;; esac
-          python3 tools/make_bundle.py --repo "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME" $extra
+        run: python3 tools/make_bundle.py --repo "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME"
 
       - name: publish
         env:

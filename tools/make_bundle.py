@@ -17,7 +17,7 @@ image matters most: its manufacturer code / image type (0x1141 / 0xD3A3) are sha
 Tuya MCU module, so without the manufacturerName filter z2m would offer it to *any* Tuya TS0601
 in the network, and those devices would stop working.
 
-usage: make_bundle.py [--repo owner/name] [--tag vX.Y.Z] [--with-v3]
+usage: make_bundle.py [--repo owner/name] [--tag vX.Y.Z]
 """
 import argparse
 import glob
@@ -68,10 +68,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--repo', default='jkaberg/M100_24Ghz_radar')
     ap.add_argument('--tag', help='release tag, default v<firmware version>')
-    ap.add_argument('--with-v3', action='store_true',
-                    help='also offer the first image to _TZE204_ya4ft0w4 (24GV3, test builds only until confirmed)')
     a = ap.parse_args()
-    stock_names = ['_TZE204_7gclukjs'] + (['_TZE204_ya4ft0w4'] if a.with_v3 else [])
+    stock_names = ['_TZE204_7gclukjs', '_TZE204_ya4ft0w4']
 
     # one firmware version per release, packaged with the stock ids and with ours
     from_tuya = sorted(glob.glob(os.path.join(ROOT, 'firmware', 'bin', '1141-d3a3-*-from-tuya.zigbee')))

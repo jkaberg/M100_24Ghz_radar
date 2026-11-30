@@ -32,7 +32,7 @@ const converted = {
     zigbeeModel: ['ZY-M100-ZRD_1'],
     model: 'ZY-M100-24GV2-ZRD',
     vendor: 'Tuya',
-    description: '24 GHz presence sensor (ZY-M100-24GV2 / WZ-M100-W)',
+    description: '24 GHz presence sensor (ZY-M100-24GV2 / ZY-M100-24GV3 / WZ-M100-W)',
     // z2m re-interviews a device after an OTA, but only reconfigures (binds + reporting) when the
     // definition version differs from the one it was last configured with. Bump this whenever
     // configure/reporting changes.
