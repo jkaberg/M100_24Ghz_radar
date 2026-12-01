@@ -69,7 +69,20 @@ Second unit, reported by Suschibomber in issue #1, 2026-11-30 (debug log attache
 | Values | Sensitivities read 5/5 right after the update. The GD32 is not reset by the module OTA, so these are most likely values written on the stock firmware [inf]. Range 150–675 cm, timeout 30 s read from the MCU |
 | Distance | `distance_report_interval` 5: reports every ~5 s, following the target from 4.2 m to 0.7 m |
 | Setting writes | `move_sensitivity` 6, `presence_sensitivity` 6, `presence_timeout` 45: each acked and reported back by the MCU |
-| 72 h MCU restart | Running on both units, results to follow in issue #1 |
+| 72 h MCU restart | See below |
+
+72 h run on hawaltie's unit, info log of Nov 27 13:11 to Nov 30 16:29 (75 h, posted in issue #1,
+2026-11-30):
+
+| Check | Result |
+|---|---|
+| Uptime | No gap over 59 min (the hourly max report). The 65534 s reports land every 18 h 12 min (Nov 28 07:20, Nov 29 01:32 and 19:45, Nov 30 13:57), which puts the module start at about Nov 27 13:08 with no reboot after it |
+| MCU restart | The 72 h mark was about Nov 30 13:08. The room went empty at 13:08:30 and an extra report with new illuminance came at 13:08:32, which fits the MCU's DP dump after its reset [inf]. Occupancy worked as before for the 3 h after it |
+| Values | Ranges 0.75–6.75 m and timeout 30 s unchanged for the whole run, `safe_mode` false. `presence_state` follows `occupancy` by a median of 10 s |
+| Traffic | Median 35 publishes an hour, 101 at most, in a busy room |
+| Anomaly | One occupancy on/off pair missing out of ~950 changes (Nov 30 08:50, `presence_state` went to `move` with `occupancy` false), at a linkquality jump to 255. Most likely lost on a route change [inf] |
+
+Third unit: montoyra reports one `_TZE204_ya4ft0w4` working on v1.0.4 (issue #1, 2026-11-30).
 
 ## Residual risk
 

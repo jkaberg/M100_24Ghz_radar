@@ -307,6 +307,6 @@ Open risks:
   could fault [inf]. Test one DP101 write on hardware before relying on item 4.
 - Radar-SoC persistence of sens/range/timeout over a power cut is unknown.
 - Two V3 units run v1.0.4-rc1 (issue #1, [verification](verification.md#on-hardware)): OTA from
-  the index, state, presence, lux, distance and setting writes work. The 72 h reset is not
-  confirmed yet.
+  the index, state, presence, lux, distance and setting writes work, and one ran through the
+  72 h reset without losing anything.
   `_TZE200_ya4ft0w4` and `gkfbdvyx` are other firmware.

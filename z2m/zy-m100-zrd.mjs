@@ -20,8 +20,8 @@ const stock = {
     ota: true,
 };
 
-// V3: z2m's definition also covers _TZE200_ya4ft0w4 and *_gkfbdvyx, which have another Zigbee
-// module (docs/findings.md), so OTA is only enabled for the _TZE204_ya4ft0w4 fingerprint
+// V3: z2m's definition also covers _TZE200_ya4ft0w4 (another Zigbee module, docs/findings.md)
+// and *_gkfbdvyx (other radar firmware, no dump), so OTA is only enabled for _TZE204_ya4ft0w4
 const stockV3 = {
     ...tuya.definitions.find((d) => d.model === 'ZY-M100-24GV3'),
     fingerprint: [{modelID: 'TS0601', manufacturerName: '_TZE204_ya4ft0w4'}],
