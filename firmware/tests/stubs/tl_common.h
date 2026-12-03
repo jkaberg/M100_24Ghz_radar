@@ -16,6 +16,7 @@ typedef int nv_sts_t;
 #define NV_MODULE_APP           1
 #define NV_ITEM_APP_USER_CFG    0x20
 #define NV_ITEM_APP_DIST_CAL    0x22
+#define NV_ITEM_APP_SENS        0x23
 
 typedef struct {
     uint8_t  dstAddrMode;

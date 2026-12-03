@@ -49,7 +49,7 @@ for testing.
   | DP | Meaning |
   |---|---|
   | 1 | state enum (none/presence/move), presence derived from it |
-  | 2, 102 | move/presence sensitivity 1–10, 0 = not set since the MCU started |
+  | 2, 102 | move/presence sensitivity 1–10, 0 = not set since the MCU started (the module writes the last known value back since v1.0.05) |
   | 3, 4 | range min/max in cm, 75 cm steps (`gkfbdvyx`: 50 cm) |
   | 9 | distance in dm |
   | 101 | find_switch (distance reporting on/off) |

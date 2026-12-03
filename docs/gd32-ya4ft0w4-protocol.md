@@ -305,7 +305,8 @@ Recommended:
 Open risks:
 - The flash page at 0x0801F800 is outside the dump. If the real chip has 64 KiB, the DP101 path
   could fault [inf]. Test one DP101 write on hardware before relying on item 4.
-- Radar-SoC persistence of sens/range/timeout over a power cut is unknown.
+- Radar-SoC persistence of sens over a power cut is not visible. Ranges and timeout survive one
+  on the V2 ([verification](verification.md)), and v1.0.05 writes the sensitivities back anyway.
 - Two V3 units run v1.0.4-rc1 (issue #1, [verification](verification.md#on-hardware)): OTA from
   the index, state, presence, lux, distance and setting writes work, and one ran through the
   72 h reset without losing anything.

@@ -3,7 +3,9 @@
  * The simulated MCU follows the RE of the 7gclukjs GD32 firmware
  * (docs/gd32-7gclukjs-protocol.md): 115200 baud only, `0x03 00` at boot, empty 0x02 pings
  * every second while the status isn't 1, `0x03 01` 10 s after an unjoined status and on 1 -> 0,
- * DP writes echoed as 0x06, full dump on 0x28, DP9 once a second.
+ * DP writes echoed as 0x06, full dump on 0x28, DP9 once a second. Sensitivities read 0 after
+ * every boot (never read back from the radar), ranges/timeout read 0 until the radar config
+ * comes in a few seconds after boot.
  *
  * Every frame the module sends is also written to tx_frames.bin so tools/check_frames_gd32.py
  * can push them through the real GD32 parser (unicorn emulation).
@@ -123,6 +125,10 @@ static int mcu_status = -1;
 static uint64_t mcu_first_status_ms, mcu_ping_ms;
 static int mcu_pair_requests, mcu_pair_armed = 1;
 static uint32_t mcu_dp[256];
+static int mcu_sens_writes;             /* DP 2/102 writes the MCU received */
+static uint64_t mcu_cfg_at_ms;          /* when the radar config arrives after a boot */
+static int mcu_cfg_pending, mcu_cfg_never, mcu_no_echo, mcu_radar_drops, mcu_boot_silent;
+static uint32_t radar_cfg[3];           /* the radar's own copy of DP 3, 4, 105 */
 
 static void mcu_send(uint8_t cmd, const uint8_t *data, uint16_t len) {
     uint8_t buf[300];
@@ -152,6 +158,15 @@ static void mcu_boot(void) {
     uint8_t z = 0;
     mcu_status = -1;
     mcu_pair_armed = 1;
+    /* RAM is gone: sensitivities 0 until written, ranges/timeout 0 until the radar answers */
+    if (!mcu_cfg_pending) {
+        radar_cfg[0] = mcu_dp[3]; radar_cfg[1] = mcu_dp[4]; radar_cfg[2] = mcu_dp[105];
+    }
+    mcu_dp[2] = mcu_dp[102] = 0;
+    mcu_dp[3] = mcu_dp[4] = mcu_dp[105] = 0;
+    mcu_cfg_pending = 1;
+    mcu_cfg_at_ms = vt_ms + 8000;
+    if (mcu_boot_silent) return;        /* its 0x03 00 lost on the line */
     mcu_send(TUYA_CMD_NET_RESET, &z, 1);
 }
 static void mcu_on_frame(const tuya_frame_t *f) {
@@ -178,7 +193,12 @@ static void mcu_on_frame(const tuya_frame_t *f) {
             while (tuya_dp_next(f->data, f->len, &off, &dp)) {
                 uint32_t v = tuya_dp_u32(&dp);
                 if (dp.type != TUYA_DP_VALUE) continue;
-                if (dp.id == 2 || dp.id == 102) mcu_report(dp.id, TUYA_DP_VALUE, v);   /* echoes raw */
+                if (dp.id == 2 || dp.id == 102) {
+                    /* echoed raw before the radar acks; the dumps show what it took */
+                    mcu_sens_writes++;
+                    if (!mcu_no_echo) mcu_report(dp.id, TUYA_DP_VALUE, v);
+                    if (mcu_radar_drops) mcu_dp[dp.id] = 0;
+                }   /* echoes raw */
                 else if (dp.id == 3 || dp.id == 4) mcu_report(dp.id, TUYA_DP_VALUE, (v > 1000 ? 1000 : v) / 75 * 75);
                 else if (dp.id == 105) mcu_report(dp.id, TUYA_DP_VALUE, v);
             }
@@ -194,6 +214,11 @@ static void mcu_on_frame(const tuya_frame_t *f) {
     }
 }
 static void mcu_tick(void) {
+    if (mcu_cfg_pending && !mcu_cfg_never && vt_ms >= mcu_cfg_at_ms) {
+        mcu_cfg_pending = 0;
+        mcu_dp[3] = radar_cfg[0]; mcu_dp[4] = radar_cfg[1]; mcu_dp[105] = radar_cfg[2];
+        mcu_dump();                     /* the re-dump that carries the config */
+    }
     if (mcu_status != 1 && vt_ms - mcu_ping_ms >= 1000) {
         mcu_ping_ms = vt_ms;
         mcu_send(TUYA_CMD_NET_STATUS, NULL, 0);
@@ -288,8 +313,9 @@ int main(void) {
     /* --- S4: distance on, every 60 s at most, 25 cm deadband, 10 min of walking */
     g_zcl_radarAttrs.dist_interval_s = 60;
     g_zcl_radarAttrs.dist_deadband_cm = 25;
+    int nv0 = nv_writes;
     app_radar_attr_written(ATTRID_RADAR_DIST_INTERVAL);
-    CHECK_EQ(nv_writes, 1);
+    CHECK_EQ(nv_writes, nv0 + 1);
     run(600000, walk);
     CHECK(dist_reports >= 9 && dist_reports <= 11);
     printf("info: distance reports in 10 min at 60 s: %d (last %u cm)\n", dist_reports, dist_last);
@@ -411,6 +437,147 @@ int main(void) {
         mcu_report(9, TUYA_DP_VALUE, 20);
         run(1500, NULL);
         CHECK_EQ(dist_last, 215);                               /* 200 * 95 % + 25 */
+    }
+
+    /* --- S13 (issue #1): sensitivities come back after an MCU reset */
+    {
+        joined = true; factory_new = false;
+        app_radar_net_status(TUYA_NET_JOINED);
+        run(70000, NULL);                                       /* any restore from S12 done */
+        g_zcl_radarAttrs.move_sens = 6;
+        app_radar_attr_written(ATTRID_RADAR_MOVE_SENS);
+        g_zcl_radarAttrs.pres_sens = 4;
+        app_radar_attr_written(ATTRID_RADAR_PRES_SENS);
+        run(1000, NULL);
+        CHECK_EQ(mcu_dp[2], 6);
+        CHECK_EQ(mcu_dp[102], 4);
+        int nv0 = nv_writes;
+        g_zcl_radarAttrs.move_sens = 6;                         /* same value: no flash write */
+        app_radar_attr_written(ATTRID_RADAR_MOVE_SENS);
+        run(1000, NULL);
+        CHECK_EQ(nv_writes, nv0);
+
+        /* the 72 h reset: the MCU forgets both, the module waits for the radar config, then
+         * writes each once */
+        mcu_sens_writes = 0;
+        mcu_boot();
+        run(5000, NULL);
+        CHECK_EQ(g_zcl_radarAttrs.move_sens, 0);               /* the dump says "unknown"... */
+        CHECK_EQ(mcu_sens_writes, 0);                           /* ...and the radar isn't up yet */
+        run(10000, NULL);
+        CHECK_EQ(mcu_dp[2], 6);
+        CHECK_EQ(mcu_dp[102], 4);
+        CHECK_EQ(g_zcl_radarAttrs.move_sens, 6);
+        CHECK_EQ(g_zcl_radarAttrs.pres_sens, 4);
+        CHECK_EQ(g_zcl_radarAttrs.range_max_cm, 450);
+        CHECK_EQ(mcu_sens_writes, 2);
+        CHECK_EQ(nv_writes, nv0);                               /* the echoes write nothing */
+        run(10 * 60000, flood);                                 /* re-dumps: nothing more */
+        CHECK_EQ(mcu_sens_writes, 2);
+
+        /* module restart alone: the MCU still has them, nothing to write */
+        memset(&g_zcl_radarAttrs, 0, sizeof(g_zcl_radarAttrs));
+        app_radar_init();
+        run(90000, NULL);
+        CHECK_EQ(g_zcl_radarAttrs.move_sens, 6);
+        CHECK_EQ(mcu_sens_writes, 2);
+
+        /* power cut: both restart */
+        memset(&g_zcl_radarAttrs, 0, sizeof(g_zcl_radarAttrs));
+        app_radar_init();
+        mcu_boot();
+        run(20000, NULL);
+        CHECK_EQ(mcu_dp[2], 6);
+        CHECK_EQ(mcu_dp[102], 4);
+        CHECK_EQ(mcu_sens_writes, 4);
+
+        /* the radar config never shows up: written anyway after 60 s */
+        mcu_cfg_never = 1;
+        mcu_boot();
+        run(30000, NULL);
+        CHECK_EQ(mcu_sens_writes, 4);
+        run(40000, NULL);
+        CHECK_EQ(mcu_dp[2], 6);
+        CHECK_EQ(mcu_sens_writes, 6);
+        mcu_cfg_never = 0;
+        mcu_cfg_at_ms = vt_ms;
+        run(1000, NULL);
+
+        /* an MCU that doesn't echo: 3 tries each, then give up until the next boot */
+        int w0 = mcu_sens_writes;
+        mcu_no_echo = 1;
+        mcu_boot();
+        run(30000, NULL);
+        CHECK_EQ(mcu_sens_writes - w0, 6);
+        run(60000, NULL);
+        CHECK_EQ(mcu_sens_writes - w0, 6);
+        mcu_no_echo = 0;
+        mcu_boot();
+        run(15000, NULL);
+        CHECK_EQ(mcu_dp[2], 6);
+        CHECK_EQ(g_zcl_radarAttrs.move_sens, 6);
+
+        /* the user writes 0 on purpose: restored as 0 */
+        g_zcl_radarAttrs.pres_sens = 0;
+        app_radar_attr_written(ATTRID_RADAR_PRES_SENS);
+        run(1000, NULL);
+        mcu_sens_writes = 0;
+        mcu_boot();
+        run(15000, NULL);
+        CHECK_EQ(mcu_sens_writes, 2);
+        CHECK_EQ(mcu_dp[102], 0);
+        CHECK_EQ(g_zcl_radarAttrs.move_sens, 6);
+
+        /* nothing known (fresh from stock, MCU already reset): stays 0, nothing written */
+        nv_len[NV_ITEM_APP_SENS] = 0;
+        memset(&g_zcl_radarAttrs, 0, sizeof(g_zcl_radarAttrs));
+        app_radar_init();
+        mcu_sens_writes = 0;
+        mcu_boot();
+        run(90000, NULL);
+        CHECK_EQ(mcu_sens_writes, 0);
+        CHECK_EQ(g_zcl_radarAttrs.move_sens, 0);
+
+        /* set on stock, MCU not reset since: learned from the report, restored after a reset */
+        mcu_report(2, TUYA_DP_VALUE, 5);
+        mcu_report(102, TUYA_DP_VALUE, 3);
+        run(1000, NULL);
+        CHECK_EQ(nv_len[NV_ITEM_APP_SENS], (int)sizeof(uint16_t) * 4);
+        mcu_boot();
+        run(15000, NULL);
+        CHECK_EQ(mcu_dp[2], 5);
+        CHECK_EQ(mcu_dp[102], 3);
+        CHECK_EQ(mcu_sens_writes, 2);
+    }
+
+    /* --- S14 (review): an echo isn't proof; a lost boot frame doesn't stop the restore */
+    {
+        /* the radar drops the writes: dumps keep saying 0, 3 tries, then a round per 10 min */
+        mcu_sens_writes = 0;
+        mcu_radar_drops = 1;
+        mcu_boot();
+        run(60000, flood);
+        CHECK_EQ(mcu_sens_writes, 6);
+        run(5 * 60000, flood);
+        CHECK_EQ(mcu_sens_writes, 6);
+        run(6 * 60000, flood);
+        CHECK(mcu_sens_writes > 6 && mcu_sens_writes <= 12);
+        mcu_radar_drops = 0;
+        run(11 * 60000, flood);
+        CHECK_EQ(mcu_dp[2], 5);
+        CHECK_EQ(mcu_dp[102], 3);
+        int w = mcu_sens_writes;
+        run(30 * 60000, flood);
+        CHECK_EQ(mcu_sens_writes, w);                           /* settled */
+
+        /* the 0x03 00 at boot is lost: the first 0 in a dump starts the restore */
+        mcu_boot_silent = 1;
+        mcu_boot();
+        mcu_boot_silent = 0;
+        run(30000, flood);
+        CHECK_EQ(mcu_dp[2], 5);
+        CHECK_EQ(mcu_dp[102], 3);
+        CHECK_EQ(mcu_sens_writes, w + 2);
     }
 
     /* --- S8 is enforced throughout by mcu_on_frame(): no 0x0C/0x0D/0x0E ever */

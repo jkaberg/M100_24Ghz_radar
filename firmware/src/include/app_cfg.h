@@ -119,6 +119,7 @@ extern "C" {
     #define NV_ITEM_APP_USER_CFG        (NV_ITEM_APP_GP_TRANS_TABLE + 1)    // see sdk/proj/drivers/drv_nv.h
     #define NV_ITEM_APP_BOOT_CNT        (NV_ITEM_APP_GP_TRANS_TABLE + 2)    /* safe-mode boot counter */
     #define NV_ITEM_APP_DIST_CAL        (NV_ITEM_APP_GP_TRANS_TABLE + 3)    /* distance calibration */
+    #define NV_ITEM_APP_SENS            (NV_ITEM_APP_GP_TRANS_TABLE + 4)    /* last known sensitivities */
 #elif defined(MCU_CORE_8278)
     #define FLASH_CAP_SIZE_1M           1
     #define BOARD                       BOARD_8278_DONGLE//BOARD_8278_EVK

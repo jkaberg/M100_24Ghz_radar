@@ -139,7 +139,7 @@ release notes a converter change, replace `zy-m100-zrd.mjs` the same way as abov
 | `distance_deadband` | Only report distance after it moved this many cm. 0 = every change, 10–20 skips the radar's ±10 cm jitter |
 | `distance_offset` | Calibration in cm, added to every distance reading (−300…300). Stand at a known distance and adjust until it matches |
 | `distance_scale` | Calibration in %, applied before the offset (50…200). Only needed if the error grows with distance |
-| `move_sensitivity`, `presence_sensitivity`, `detection_distance_min/max`, `presence_timeout` | Radar settings, same as before. The radar rounds ranges to 0.75 m steps. A sensitivity of `0` means it hasn't been set since the radar MCU last started (it can't be read back) |
+| `move_sensitivity`, `presence_sensitivity`, `detection_distance_min/max`, `presence_timeout` | Radar settings, same as before. The radar rounds ranges to 0.75 m steps. The radar MCU forgets the sensitivities when it restarts (every 3 days or so, and after a power cut), so the module writes the last known values back within a minute. A sensitivity of `0` that stays means none is known yet: set it once |
 | `safe_mode` | `true` = started without the radar code, see below |
 
 In Home Assistant some entities change name: `presence` → `occupancy`, `state` → `presence_state`,

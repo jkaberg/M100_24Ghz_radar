@@ -84,6 +84,30 @@ Second unit, reported by Suschibomber in issue #1, 2026-11-30 (debug log attache
 
 Third unit: montoyra reports one `_TZE204_ya4ft0w4` working on v1.0.4 (issue #1, 2026-11-30).
 
+72 h run on Suschibomber's unit, v1.0.4, reported in issue #1 on 2026-12-03:
+
+| Check | Result |
+|---|---|
+| Uptime | Online the whole time, occupancy sets and clears as before |
+| MCU restart | Happened: both sensitivities read 0 afterwards (6 before) |
+| Values | Timeout 30 s, ranges 0.75–5.25 m, distance interval 0 and deadband 25 cm unchanged. The MCU reads ranges and timeout back from the radar, so the radar kept those over the MCU reset |
+
+The 0 is the MCU forgetting a value it never reads back ([§7](gd32-ya4ft0w4-protocol.md)), not
+the radar losing it. v1.0.05 keeps the last known sensitivities in NV and writes them back after
+every MCU or module boot, once the MCU has the radar config (60 s at the latest), and again when
+a later dump still shows 0 (3 tries, then once per 10 min). Host-tested against the simulated MCU
+(72 h reset, power cut, module-only restart, no echo, radar dropping the write, lost boot frame,
+nothing known, values learned from stock).
+
+v1.0.05 on the 24GV2 test unit, 2026-12-03:
+
+| Step | Result |
+|---|---|
+| v1.0.04 → v1.0.05 over the air | Local index, ~19 min. Rejoined, reconfigured by itself, `safe_mode` false |
+| Setting writes | `move_sensitivity` 6, `presence_sensitivity` 4: both echoed back |
+| Power cut (15 s) | Rejoined after it. The MCU dump said presence sensitivity 0 and min range 0, range 0.75 m was back a second later, and the module's restore put presence sensitivity back to 4 about 6 s after the rejoin. A direct read gives 6/4 afterwards |
+| Radar over a power cut | Ranges 0.75–3 m and timeout 15 s came back unchanged: the radar keeps its own settings over a power cut |
+
 ## Residual risk
 
 Before the first flash the estimates were roughly 90–95 % that the stock module installs the

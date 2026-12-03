@@ -79,6 +79,37 @@ typedef struct {
 static int16_t  cal_offset_cm = 0;
 static uint16_t cal_scale_pct = RADAR_DIST_SCALE_DEF;
 
+/* Sensitivities. The MCU never reads them back from the radar: after every MCU reset (the 72 h
+ * one included) it reports 0 until they are written again, and the radar's own copy over a power
+ * cut is unknown. So the module keeps the last known values and writes them again after a boot.
+ * "Known" = written over Zigbee, or a non-zero MCU report (the MCU only holds a non-zero value
+ * once the radar has taken it). */
+#define NV_SENS_MAGIC           0x534E
+#define SENS_MOVE               0x01
+#define SENS_PRES               0x02
+#define SENS_WAIT_MS            60000   /* write anyway if the radar config never shows up */
+#define SENS_GAP_MS             2000    /* between writes, and the time an echo gets */
+#define SENS_TRIES              3       /* writes per value and boot that don't stick */
+#define SENS_RECHECK_MS         (10 * 60 * 1000)    /* a 0 report retries at most this often */
+
+typedef struct {
+    uint16_t magic;
+    uint8_t  move;
+    uint8_t  pres;
+    uint8_t  have;              /* SENS_* bits of the values above that are set */
+    uint8_t  reserved[3];
+} radar_sens_nv_t;
+
+static radar_sens_nv_t sens;
+static uint8_t  sens_todo;      /* SENS_* still to write since the last boot */
+static uint8_t  sens_sent;      /* SENS_* written at least once since then */
+static uint8_t  sens_tries[2];  /* per SENS_* bit */
+static uint8_t  sens_last;      /* SENS_* written last, so retries take turns */
+static uint8_t  sens_cfg_seen;  /* the MCU has read the radar config since it booted */
+static uint32_t sens_armed_ms;
+static uint32_t sens_sent_ms;
+static uint32_t sens_recheck_ms[2];
+
 /* ---------------------------------------------------------------- time */
 
 static uint32_t now_ms(void) {
@@ -157,6 +188,84 @@ static void policy_save(void) {
     nv_flashWriteNew(1, NV_MODULE_APP, NV_ITEM_APP_USER_CFG, sizeof(nv), (uint8_t *)&nv);
 }
 
+static void sens_load(void) {
+    radar_sens_nv_t nv;
+
+    if (nv_flashReadNew(1, NV_MODULE_APP, NV_ITEM_APP_SENS, sizeof(nv), (uint8_t *)&nv) == NV_SUCC &&
+        nv.magic == NV_SENS_MAGIC) {
+        sens = nv;
+        sens.have &= SENS_MOVE | SENS_PRES;
+    } else {
+        memset((uint8_t *)&sens, 0, sizeof(sens));
+        sens.magic = NV_SENS_MAGIC;
+    }
+}
+
+/* only on a change: a learned value comes back with every MCU dump */
+static void sens_remember(uint8_t bit, uint8_t value) {
+    uint8_t *slot = bit == SENS_MOVE ? &sens.move : &sens.pres;
+
+    if ((sens.have & bit) && *slot == value) {
+        return;
+    }
+    *slot = value;
+    sens.have |= bit;
+    nv_flashWriteNew(1, NV_MODULE_APP, NV_ITEM_APP_SENS, sizeof(sens), (uint8_t *)&sens);
+}
+
+/* after a boot of the MCU or the module: write the known values again */
+static void sens_arm(uint32_t t) {
+    sens_todo = sens.have;
+    sens_sent = 0;
+    sens_tries[0] = sens_tries[1] = 0;
+    sens_last = 0;
+    sens_cfg_seen = 0;
+    sens_armed_ms = t;
+    sens_sent_ms = t - SENS_GAP_MS;
+    sens_recheck_ms[0] = sens_recheck_ms[1] = t - SENS_RECHECK_MS;
+}
+
+/* the MCU reported a sensitivity: an echo of a write, or a dump */
+static void sens_reported(uint8_t bit, uint8_t value, uint32_t t) {
+    uint8_t want = bit == SENS_MOVE ? sens.move : sens.pres;
+    uint8_t i = bit == SENS_MOVE ? 0 : 1;
+
+    if (value) {
+        /* the value to restore next time. Not proof the radar has it: the MCU echoes a write
+         * before the radar acks it, only its dumps show what the radar took (0 if nothing). */
+        if (value <= radar.v->sens_max) {
+            sens_remember(bit, value);
+        }
+        sens_todo &= ~bit;
+        return;
+    }
+    if (!(sens.have & bit)) {
+        return;
+    }
+    if (want == 0) {
+        if (sens_sent & bit) {
+            sens_todo &= ~bit;  /* echo of our own 0 */
+        }
+        return;
+    }
+    if (sens_todo & bit) {
+        return;                 /* already on it */
+    }
+    /* 0 while a value is known: the radar didn't take our write, or we missed the MCU's boot
+     * frame. Try again, but a radar that never takes it gets one round per SENS_RECHECK_MS. */
+    if (sens_tries[i] >= SENS_TRIES) {
+        if ((uint32_t)(t - sens_recheck_ms[i]) < SENS_RECHECK_MS) {
+            /* a repeated 0 isn't a change: forget it so the next dump comes back here */
+            radar_invalidate(&radar, bit == SENS_MOVE ? RADAR_CHG_MOVE_SENS : RADAR_CHG_PRES_SENS);
+            return;
+        }
+        sens_tries[i] = 0;
+    }
+    sens_recheck_ms[i] = t;
+    sens_todo |= bit;
+    sens_sent_ms = t;           /* it came in a dump: let our acks drain first */
+}
+
 /* ---------------------------------------------------------------- UART out */
 
 static uint16_t next_seq(void) {
@@ -164,18 +273,20 @@ static uint16_t next_seq(void) {
     return seq;
 }
 
-static void send_frame(uint16_t fseq, uint8_t cmd, const uint8_t *data, uint16_t len) {
+/* 0 if the frame was dropped */
+static int send_frame(uint16_t fseq, uint8_t cmd, const uint8_t *data, uint16_t len) {
     uint8_t next = (txq_head + 1) % TXQ_LEN;
     txq_item_t *it = &txq[txq_head];
 
     if (next == txq_tail) {
-        return;     /* queue full: the MCU is not listening anyway */
+        return 0;   /* queue full: the MCU is not listening, or we are acking a dump */
     }
 
     it->len = (uint8_t)tuya_build(it->buf, sizeof(it->buf), fseq, cmd, data, len);
     if (it->len) {
         txq_head = next;
     }
+    return it->len != 0;
 }
 
 static void txq_pump(uint32_t t) {
@@ -199,6 +310,50 @@ static void send_status(uint32_t t) {
     send_frame(next_seq(), TUYA_CMD_NET_STATUS, &st, 1);
     status_sent_ms = t;
     status_sent_once = 1;
+}
+
+static void sens_task(uint32_t t) {
+    uint8_t bit, dp[8];
+    size_t n;
+
+    if (!sens_todo || !radar.v || !baud_locked) {
+        return;
+    }
+    /* right after a boot the radar may not answer yet: wait until the MCU has its config */
+    if (!sens_cfg_seen && (uint32_t)(t - sens_armed_ms) < SENS_WAIT_MS) {
+        return;
+    }
+    if ((uint32_t)(t - sens_sent_ms) < SENS_GAP_MS) {
+        return;
+    }
+    /* without an echo the MCU isn't taking writes: give up on a value until the next boot */
+    if (sens_tries[0] >= SENS_TRIES) {
+        sens_todo &= ~SENS_MOVE;
+    }
+    if (sens_tries[1] >= SENS_TRIES) {
+        sens_todo &= ~SENS_PRES;
+    }
+    if (!sens_todo) {
+        return;
+    }
+
+    /* take turns, so a value that gets no echo doesn't hold up the other */
+    bit = (sens_todo & SENS_MOVE) && !((sens_todo & SENS_PRES) && sens_last == SENS_MOVE) ?
+          SENS_MOVE : SENS_PRES;
+    n = radar_build_setting(&radar, bit == SENS_MOVE ? RADAR_SET_MOVE_SENS : RADAR_SET_PRES_SENS,
+                            bit == SENS_MOVE ? sens.move : sens.pres, dp, sizeof(dp));
+    if (!n) {
+        sens_todo = 0;
+        return;
+    }
+    if (!send_frame(next_seq(), TUYA_CMD_DP_WRITE, dp, (uint16_t)n)) {
+        return;                 /* queue full: next time round, not a try */
+    }
+    radar_invalidate(&radar, bit == SENS_MOVE ? RADAR_CHG_MOVE_SENS : RADAR_CHG_PRES_SENS);
+    sens_sent |= bit;
+    sens_last = bit;
+    sens_tries[bit == SENS_MOVE ? 0 : 1]++;
+    sens_sent_ms = t;
 }
 
 /* ---------------------------------------------------------------- ZCL side */
@@ -235,9 +390,11 @@ static void apply(uint16_t chg) {
     }
     if (chg & RADAR_CHG_MOVE_SENS) {
         g_zcl_radarAttrs.move_sens = radar.move_sens;
+        sens_reported(SENS_MOVE, radar.move_sens, now_ms());
     }
     if (chg & RADAR_CHG_PRES_SENS) {
         g_zcl_radarAttrs.pres_sens = radar.pres_sens;
+        sens_reported(SENS_PRES, radar.pres_sens, now_ms());
     }
     if (chg & RADAR_CHG_RANGE_MIN) {
         g_zcl_radarAttrs.range_min_cm = radar.range_min_cm;
@@ -251,6 +408,15 @@ static void apply(uint16_t chg) {
     if (chg & RADAR_REPORT_DISTANCE) {
         report_distance();
     }
+}
+
+/* a write over Zigbee replaces whatever was waiting to be restored */
+static void sens_written(uint8_t bit, uint8_t value) {
+    if (value > radar.v->sens_max) {
+        value = radar.v->sens_max;      /* what radar_build_setting sent */
+    }
+    sens_remember(bit, value);
+    sens_todo &= ~bit;
 }
 
 void app_radar_attr_written(uint16_t attrId) {
@@ -279,10 +445,16 @@ void app_radar_attr_written(uint16_t attrId) {
         case ATTRID_RADAR_MOVE_SENS:
             n = radar_build_setting(&radar, RADAR_SET_MOVE_SENS, g_zcl_radarAttrs.move_sens, dp, sizeof(dp));
             radar_invalidate(&radar, RADAR_CHG_MOVE_SENS);
+            if (n) {
+                sens_written(SENS_MOVE, g_zcl_radarAttrs.move_sens);
+            }
             break;
         case ATTRID_RADAR_PRES_SENS:
             n = radar_build_setting(&radar, RADAR_SET_PRES_SENS, g_zcl_radarAttrs.pres_sens, dp, sizeof(dp));
             radar_invalidate(&radar, RADAR_CHG_PRES_SENS);
+            if (n) {
+                sens_written(SENS_PRES, g_zcl_radarAttrs.pres_sens);
+            }
             break;
         case ATTRID_RADAR_RANGE_MIN:
             n = radar_build_setting(&radar, RADAR_SET_RANGE_MIN, g_zcl_radarAttrs.range_min_cm, dp, sizeof(dp));
@@ -345,7 +517,11 @@ static void on_frame(const tuya_frame_t *f, uint32_t t) {
             break;
         case TUYA_CMD_NET_RESET:
             send_frame(f->seq, TUYA_CMD_NET_RESET, NULL, 0);
-            /* 0x00 is sent at every MCU boot: ignore. 0x01 is a pairing request. */
+            /* 0x00 is sent at every MCU boot: it has forgotten the sensitivities.
+             * 0x01 is a pairing request. */
+            if (f->len >= 1 && f->data[0] == 0x00) {
+                sens_arm(t);
+            }
             if (f->len >= 1 && f->data[0] == 0x01) {
                 /* We never report "not joined" once on a network, so with a network this can only
                  * be the user holding the key: leave and pair again. Not while commissioning is
@@ -365,6 +541,11 @@ static void on_frame(const tuya_frame_t *f, uint32_t t) {
 
             send_frame(f->seq, f->cmd, &ok, 1);
             while (tuya_dp_next(f->data, f->len, &off, &dp)) {
+                /* a range from the radar: the MCU has read its config, so the radar is up */
+                if (radar.v && dp.id == radar.v->dp_range_max && tuya_dp_u32(&dp) != 0 && !sens_cfg_seen) {
+                    sens_cfg_seen = 1;
+                    sens_sent_ms = t;   /* it comes in a dump: let our acks drain first */
+                }
                 apply(radar_on_dp(&radar, &dp, t));
             }
             break;
@@ -416,6 +597,8 @@ void app_radar_init(void) {
 
     policy_load();
     calibration_load();
+    sens_load();
+    sens_arm(0);        /* a power cut restarts the MCU (and the radar) too */
     radar_init(&radar, NULL, policy_interval_s, policy_deadband_cm);
     calibration_apply();
     tuya_parser_reset(&parser);
@@ -459,6 +642,7 @@ void app_radar_task(void) {
     }
 
     apply(radar_tick(&radar, t));
+    sens_task(t);
     probe(t);
     txq_pump(t);
 }
