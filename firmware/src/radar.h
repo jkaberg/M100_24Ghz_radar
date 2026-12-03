@@ -56,7 +56,7 @@ typedef struct {
     uint8_t dp_pres_sens;       /* value */
     uint8_t dp_range_min;       /* value */
     uint8_t dp_range_max;       /* value */
-    uint8_t dp_timeout;         /* value, s */
+    uint8_t dp_timeout;         /* value, raw timeout units */
     uint8_t distance_mm;        /* mm per raw distance unit */
     int8_t  distance_none;      /* raw distance at or below this = no target */
     uint8_t range_mm;           /* mm per raw range unit */
@@ -64,6 +64,7 @@ typedef struct {
     uint16_t range_max_cm;
     uint16_t timeout_min_s;
     uint16_t timeout_max_s;
+    uint16_t timeout_raw_per_s; /* raw timeout units per second (0 counts as 1) */
 } radar_variant_t;
 
 typedef struct {
