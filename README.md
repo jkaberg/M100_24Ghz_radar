@@ -5,6 +5,7 @@ Custom firmware for the Zigbee module inside the Tuya ZY-M100-24GV2 24 GHz prese
 your Zigbee network, and it installs over the air from Zigbee2MQTT: no soldering, no Tuya hub.
 
 The ZY-M100-24GV3 (`_TZE204_ya4ft0w4`) is supported from v1.0.4, see [below](#zy-m100-24gv3).
+The ZY-M100-S_2 (`_TZE204_qasjif9e`, 5.8 GHz) is supported from v1.0.6, see [below](#zy-m100-s_2).
 
 Measured on a converted sensor: traffic went from 35–120 messages a minute to 4 in 3 minutes, and presence
 still reports instantly. Details in [verification](docs/verification.md#on-hardware).
@@ -46,8 +47,9 @@ stock uses the same method romasku/tuya-zigbee-switch uses for 180+ Tuya device 
 
 - Zigbee2MQTT 2.x. Tested against 2.14.2.
 - The sensor paired and working in z2m, showing up as `ZY-M100-24GV2` with manufacturer
-  `_TZE204_7gclukjs`, or as `ZY-M100-24GV3` with `_TZE204_ya4ft0w4`. Other ZY-M100 variants
-  use different hardware or DPs and are **not** supported.
+  `_TZE204_7gclukjs`, as `ZY-M100-24GV3` with `_TZE204_ya4ft0w4`, or as `ZY-M100-S_2` with
+  `_TZE204_qasjif9e`. Other ZY-M100 variants use different hardware or DPs and are **not**
+  supported.
 - The sensor close to the coordinator or a router, on stable power.
 
 ### ZY-M100-24GV3
@@ -58,11 +60,24 @@ stock uses the same method romasku/tuya-zigbee-switch uses for 180+ Tuya device 
 | ZY-M100-24GV3 | `_TZE204_ya4ft0w4` | Supported from v1.0.4 |
 | ZY-M100-24GV3 | `_TZE200_ya4ft0w4` | Not supported, different Zigbee module |
 | ZY-M100-24GV3 | `_TZE204_gkfbdvyx`, `_TZE200_gkfbdvyx` | Not supported, different radar firmware |
+| ZY-M100-S_2 | `_TZE204_qasjif9e` | Supported from v1.0.6 |
+| ZY-M100-S_2 | `_TZE200_qasjif9e`, `_TZE204_ztqnh5cg`, `_TZE204_iadro9bf`, `_TZE284_iadro9bf` | Not tested |
 
 The V3 is converted the same way as the V2 and also shows up as `ZY-M100-24GV2-ZRD` afterwards.
 Confirmed on two V3 units in [issue #1](https://github.com/jkaberg/M100_24Ghz_radar/issues/1):
 OTA from the index, presence, illuminance, distance and setting writes. The V3 radar allows a
 `presence_timeout` up to 15000 s (V2: 1500 s).
+
+### ZY-M100-S_2
+
+The S_2 is the 5.8 GHz model (`S601H` radar). Same ZT3L Zigbee module and the same GD32 serial
+protocol inside, so it converts the same way and also shows up as `ZY-M100-24GV2-ZRD` afterwards.
+Differences: presence is a plain on/off (no `move` state), there is a single sensitivity (writes
+to `presence_sensitivity` are accepted but do nothing), `presence_timeout` goes to 1500 s, and the
+stock `detection_delay` setting is not exposed yet.
+
+Confirmed on a real unit: OTA from the index, presence, illuminance and setting writes, two days
+of continuous operation.
 
 ## Install
 
@@ -89,7 +104,8 @@ ota:
 
 Restart z2m. The device page of the sensor now has an OTA section.
 
-The index offers the first image **only** to `TS0601` / `_TZE204_7gclukjs`. Every stock Tuya MCU
+The index offers the first image **only** to `TS0601` / `_TZE204_7gclukjs`, `_TZE204_ya4ft0w4`
+or `_TZE204_qasjif9e`. Every stock Tuya MCU
 module shares its OTA IDs, so without that filter other Tuya devices would be offered an image
 that breaks them. Each file is pinned by SHA-512. z2m's normal OTA index is still used for all
 your other devices.

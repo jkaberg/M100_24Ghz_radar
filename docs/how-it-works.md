@@ -126,7 +126,7 @@ There is no way back to the stock Tuya firmware without a wired flash.
   `SHA256SUMS` and `z2m_ota_index.json`, an OTA index with absolute release URLs. Users point z2m
   at `releases/latest/download/z2m_ota_index.json`, so publishing a release
   ([workflow](../.github/workflows/release.yml), on a `v*` tag) is all it takes for converted
-  devices to be offered the update. Both indexes are locked to `_TZE204_7gclukjs` for stage 1 and
-  pinned by SHA-512.
+  devices to be offered the update. Both indexes are locked to the served variants' stock
+  manufacturerName for stage 1 and pinned by SHA-512.
 - Builds are reproducible apart from the ZCL date code (the build day): the same source on the
   same day gives byte-identical images.

@@ -108,6 +108,16 @@ v1.0.05 on the 24GV2 test unit, 2026-12-03:
 | Power cut (15 s) | Rejoined after it. The MCU dump said presence sensitivity 0 and min range 0, range 0.75 m was back a second later, and the module's restore put presence sensitivity back to 4 about 6 s after the rejoin. A direct read gives 6/4 afterwards |
 | Radar over a power cut | Ranges 0.75–3 m and timeout 15 s came back unchanged: the radar keeps its own settings over a power cut |
 
+ZY-M100-S_2 (`qasjif9e`), v1.0.6, one unit, z2m 2.14, 2026-12-03:
+
+| Step | Result |
+|---|---|
+| Stock → v1.0.06 over the air | Offered by the OTA index on the `qasjif9e` fingerprint. Handoff and rejoin by itself, same IEEE |
+| Interview + Reconfigure | Identified as `ZY-M100-ZRD_1` / `v1.0.06`; binds and reporting as designed; `safe_mode` false |
+| Values | Occupancy immediate; `presence_state` follows it with its 10 s granularity, `move` never appears (presence is a plain bool; single sensitivity). Illuminance reports. Setting writes acked and reported back by the MCU |
+| Traffic | Stock: one full DP report every 1–2 s around the clock, ~73k messages a day with the room empty. Custom: ~6 messages an hour idle, at most one per 10 s with someone present |
+| Uptime | Two days continuous so far; the radar MCU's 72 h restart not observed yet |
+
 ## Residual risk
 
 Before the first flash the estimates were roughly 90–95 % that the stock module installs the

@@ -26,6 +26,7 @@ static const radar_variant_t variants[] = {
         .range_max_cm   = 1000,
         .timeout_min_s  = 1,
         .timeout_max_s  = 1500,
+        .timeout_raw_per_s = 1,
     },
     /*
      * ZY-M100-24GV3 (_TZE204_ya4ft0w4), RE of its MCU firmware (docs/gd32-ya4ft0w4-protocol.md).
@@ -50,6 +51,34 @@ static const radar_variant_t variants[] = {
         .range_max_cm   = 1000,
         .timeout_min_s  = 1,
         .timeout_max_s  = 15000,
+        .timeout_raw_per_s = 1,
+    },
+    /*
+     * ZY-M100-S_2 (_TZE204_qasjif9e), the 5.8 GHz model: same ZT3L module and GD32 serial
+     * protocol as the 24GV2 (teardown of a real unit), DP map from the z2m definition. No
+     * separate presence DP (DP 1 is the presence bool), distance in cm with 0 = no target,
+     * sensitivity 0-9, ranges in cm up to 9.5 m, and the timeout (DP 102) in deci-seconds.
+     * DP 101 (detection delay) is not mapped yet.
+     */
+    {
+        .pid            = "qasjif9e",
+        .dp_state       = 1,
+        .dp_presence    = RADAR_DP_NONE,
+        .dp_distance    = 9,
+        .dp_illuminance = 104,
+        .dp_move_sens   = 2,
+        .dp_pres_sens   = RADAR_DP_NONE,
+        .dp_range_min   = 3,
+        .dp_range_max   = 4,
+        .dp_timeout     = 102,
+        .distance_mm    = 10,
+        .distance_none  = 0,
+        .range_mm       = 10,
+        .sens_max       = 9,
+        .range_max_cm   = 950,
+        .timeout_min_s  = 1,
+        .timeout_max_s  = 1500,
+        .timeout_raw_per_s = 10,
     },
 };
 
@@ -222,14 +251,16 @@ uint16_t radar_on_dp(radar_t *r, const tuya_dp_t *dp, uint32_t now_ms) {
         chg = set_u16(&r->illuminance_lux, val, RADAR_CHG_ILLUMINANCE, r);
     } else if (dp->id == v->dp_move_sens) {
         chg = set_u8(&r->move_sens, val, RADAR_CHG_MOVE_SENS, r);
-    } else if (dp->id == v->dp_pres_sens) {
+    } else if (v->dp_pres_sens != RADAR_DP_NONE && dp->id == v->dp_pres_sens) {
         chg = set_u8(&r->pres_sens, val, RADAR_CHG_PRES_SENS, r);
     } else if (dp->id == v->dp_range_min) {
         chg = set_u16(&r->range_min_cm, val * v->range_mm / 10, RADAR_CHG_RANGE_MIN, r);
     } else if (dp->id == v->dp_range_max) {
         chg = set_u16(&r->range_max_cm, val * v->range_mm / 10, RADAR_CHG_RANGE_MAX, r);
     } else if (dp->id == v->dp_timeout) {
-        chg = set_u16(&r->timeout_s, val, RADAR_CHG_TIMEOUT, r);
+        /* qasjif9e reports DP 102 in deci-seconds, the others in seconds */
+        chg = set_u16(&r->timeout_s, val / (v->timeout_raw_per_s ? v->timeout_raw_per_s : 1),
+                      RADAR_CHG_TIMEOUT, r);
     }
 
     if (!chg) {
@@ -271,7 +302,9 @@ size_t radar_build_setting(const radar_t *r, radar_setting_t s, uint32_t value, 
             break;
         case RADAR_SET_TIMEOUT:
             dp = v->dp_timeout;
-            raw = clamp(value, v->timeout_min_s, v->timeout_max_s);
+            /* qasjif9e expects DP 102 in deci-seconds */
+            raw = clamp(value, v->timeout_min_s, v->timeout_max_s)
+                  * (v->timeout_raw_per_s ? v->timeout_raw_per_s : 1);
             break;
         default:
             return 0;

@@ -203,6 +203,7 @@ static void test_duplicates_dropped(void) {
     CHECK_EQ(r.range_max_cm, 300);
     dp = mkdp(105, TUYA_DP_VALUE, 15, st);
     CHECK_EQ(radar_on_dp(&r, &dp, 0), RADAR_CHG_TIMEOUT);
+    CHECK_EQ(r.timeout_s, 15);      /* raw is already seconds on this variant */
     dp = mkdp(103, TUYA_DP_VALUE, 5, st);
     CHECK_EQ(radar_on_dp(&r, &dp, 0), RADAR_CHG_ILLUMINANCE);
     CHECK_EQ(radar_on_dp(&r, &dp, 0), 0);
@@ -506,6 +507,64 @@ static void test_v3(void) {
     CHECK_EQ(tuya_dp_u32(&dp), 15000);
 }
 
+static void test_s2(void) {
+    radar_t r;
+    uint8_t st[8], buf[16];
+    tuya_dp_t dp;
+    uint16_t off;
+
+    CHECK(radar_variant_find("qasjif9e") != NULL);
+    radar_init(&r, radar_variant_find("qasjif9e"), 0, 25);
+
+    /* DP 1 is the presence bool; there is no separate state enum, so no "move" */
+    dp = mkdp(1, TUYA_DP_BOOL, 1, st);
+    CHECK_EQ(radar_on_dp(&r, &dp, 0), RADAR_CHG_STATE | RADAR_CHG_PRESENCE);
+    CHECK_EQ(r.presence, 1);
+    CHECK_EQ(r.state, RADAR_STATE_PRESENCE);
+    CHECK_EQ(radar_on_dp(&r, &dp, 100), 0);            /* repeat dropped */
+    dp = mkdp(1, TUYA_DP_BOOL, 0, st);
+    CHECK_EQ(radar_on_dp(&r, &dp, 1000), RADAR_CHG_STATE | RADAR_CHG_PRESENCE);
+    CHECK_EQ(r.presence, 0);
+
+    /* DP 102 timeout in deci-seconds: raw 225 -> 22 s, write 30 s -> raw 300 */
+    dp = mkdp(102, TUYA_DP_VALUE, 225, st);
+    CHECK_EQ(radar_on_dp(&r, &dp, 0), RADAR_CHG_TIMEOUT);
+    CHECK_EQ(r.timeout_s, 22);
+    radar_build_setting(&r, RADAR_SET_TIMEOUT, 30, buf, sizeof(buf));
+    off = 0;
+    tuya_dp_next(buf, 8, &off, &dp);
+    CHECK_EQ(dp.id, 102);
+    CHECK_EQ(tuya_dp_u32(&dp), 300);
+    radar_build_setting(&r, RADAR_SET_TIMEOUT, 1500, buf, sizeof(buf));
+    off = 0;
+    tuya_dp_next(buf, 8, &off, &dp);
+    CHECK_EQ(tuya_dp_u32(&dp), 15000);
+
+    /* one sensitivity DP: writes to the other are refused */
+    CHECK_EQ(radar_build_setting(&r, RADAR_SET_PRES_SENS, 5, buf, sizeof(buf)), 0);
+    dp = mkdp(101, TUYA_DP_VALUE, 5, st);              /* detection delay: not mapped */
+    CHECK_EQ(radar_on_dp(&r, &dp, 0), 0);
+    radar_build_setting(&r, RADAR_SET_MOVE_SENS, 99, buf, sizeof(buf));
+    off = 0;
+    tuya_dp_next(buf, 8, &off, &dp);
+    CHECK_EQ(dp.id, 2);
+    CHECK_EQ(tuya_dp_u32(&dp), 9);                     /* sens_max */
+
+    /* distance in cm, 0 = no target; illuminance raw lux; ranges in cm */
+    dp = mkdp(9, TUYA_DP_VALUE, 250, st);
+    radar_on_dp(&r, &dp, 0);
+    CHECK_EQ(r.distance_cm, 250);
+    dp = mkdp(9, TUYA_DP_VALUE, 0, st);
+    radar_on_dp(&r, &dp, 1000);
+    CHECK_EQ(r.distance_cm, 0);
+    dp = mkdp(104, TUYA_DP_VALUE, 123, st);
+    CHECK_EQ(radar_on_dp(&r, &dp, 0), RADAR_CHG_ILLUMINANCE);
+    CHECK_EQ(r.illuminance_lux, 123);
+    dp = mkdp(3, TUYA_DP_VALUE, 75, st);
+    CHECK_EQ(radar_on_dp(&r, &dp, 0), RADAR_CHG_RANGE_MIN);
+    CHECK_EQ(r.range_min_cm, 75);
+}
+
 int main(void) {
     test_build_and_parse();
     test_parser_resync();
@@ -520,6 +579,7 @@ int main(void) {
     test_invalidate();
     test_lux();
     test_v3();
+    test_s2();
 
     printf("%d checks, %d failed\n", checks, fails);
     return fails ? 1 : 0;
