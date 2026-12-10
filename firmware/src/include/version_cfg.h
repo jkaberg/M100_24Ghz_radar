@@ -47,7 +47,7 @@
 #endif
 
 #define STACK_RELEASE                       0x30        //stack release 3.0
-#define STACK_BUILD                         0x01        //stack build 01
+#define STACK_BUILD                         0x02        //stack build 02: debug build for #4, sorts above v1.0.06
 #define HW_VERSION                          0x01
 
 #ifndef ZCL_BASIC_MFG_NAME

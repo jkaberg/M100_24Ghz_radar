@@ -273,7 +273,7 @@ void app_otaProcessMsgHandler(uint8_t evt, uint8_t status)
 
 int32_t app_softReset(void *arg)
 {
-    SYSTEM_RESET();
+    app_soft_reset();
 
     return -1;
 }

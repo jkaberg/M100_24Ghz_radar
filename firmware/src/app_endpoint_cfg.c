@@ -127,6 +127,9 @@ const zclAttrInfo_t radar_attrTbl[] = {
     { ATTRID_RADAR_DIST_OFFSET,             ZCL_DATA_TYPE_INT16,    RW,  (uint8_t*)&g_zcl_radarAttrs.dist_offset_cm  },
     { ATTRID_RADAR_DIST_SCALE,              ZCL_DATA_TYPE_UINT16,   RW,  (uint8_t*)&g_zcl_radarAttrs.dist_scale_pct  },
     { ATTRID_RADAR_SAFE_MODE,               ZCL_DATA_TYPE_UINT8,    R,   (uint8_t*)&g_safe_mode                      },
+    { ATTRID_RADAR_RESET_CAUSE,             ZCL_DATA_TYPE_ENUM8,    R,   (uint8_t*)&g_reset_cause                    },
+    { ATTRID_RADAR_RESET_RAW,               ZCL_DATA_TYPE_UINT16,   R,   (uint8_t*)&g_reset_raw                      },
+    { ATTRID_RADAR_BOOT_CNT,                ZCL_DATA_TYPE_UINT8,    R,   (uint8_t*)&boot_cnt                         },
     { ZCL_ATTRID_GLOBAL_CLUSTER_REVISION,   ZCL_DATA_TYPE_UINT16,   R,  (uint8_t*)&zcl_attr_global_clusterRevision  },
 };
 

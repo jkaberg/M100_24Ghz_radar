@@ -12,7 +12,45 @@ static bool boot_announce_sent = false;
 #define SAFE_MODE_STABLE_MS     (30 * 60 * 1000)
 
 uint8_t g_safe_mode = 0;
-static uint8_t boot_cnt = 0;
+uint8_t boot_cnt = 0;
+
+/*
+ * Debug build for #4: why did the module restart. Analog register 0x3b (DEEP_ANA_REG1, unused by
+ * the SDK on the 8258) is only cleared by a power loss, so a marker left there tells a power-on
+ * from a reset with power kept. We tag our own resets before doing them.
+ */
+#define RST_ANA_REG         0x3b
+#define RST_MARK_RUNNING    0xA5
+#define RST_MARK_EXCEPTION  0xE1
+#define RST_MARK_SOFT       0xE2
+
+extern u8 g_boot_tmr_sta;
+uint8_t  g_reset_cause;     /* RESET_CAUSE_* */
+uint16_t g_reset_raw;       /* high byte: 0x3b at boot, low byte: timer status at boot */
+
+static void reset_cause_check(void) {
+    uint8_t mark = analog_read(RST_ANA_REG);
+
+    g_reset_raw = ((uint16_t)mark << 8) | g_boot_tmr_sta;
+    if (mark == RST_MARK_EXCEPTION) {
+        g_reset_cause = RESET_CAUSE_EXCEPTION;
+    } else if (mark == RST_MARK_SOFT) {
+        g_reset_cause = RESET_CAUSE_SOFT;
+    } else if (g_boot_tmr_sta & FLD_TMR_STA_WD) {
+        g_reset_cause = RESET_CAUSE_WATCHDOG;
+    } else if (mark == RST_MARK_RUNNING) {
+        g_reset_cause = RESET_CAUSE_PIN;
+    } else {
+        g_reset_cause = RESET_CAUSE_POWER_ON;
+    }
+    reg_tmr_sta = FLD_TMR_STA_WD;
+    analog_write(RST_ANA_REG, RST_MARK_RUNNING);
+}
+
+void app_soft_reset(void) {
+    analog_write(RST_ANA_REG, RST_MARK_SOFT);
+    SYSTEM_RESET();
+}
 
 static int32_t bootCntClearCb(void *arg) {
     (void)arg;
@@ -117,12 +155,14 @@ static void app_task(void) {
 extern volatile uint16_t T_evtExcept[4];
 
 static void appSysException(void) {
+    analog_write(RST_ANA_REG, RST_MARK_EXCEPTION);
     SYSTEM_RESET();
 }
 
 void user_init(bool isRetention) {
     (void)isRetention;
 
+    reset_cause_check();
     stack_init();
     safe_mode_check();
     user_app_init();

@@ -16,6 +16,16 @@
 #define ATTRID_RADAR_DIST_OFFSET        0xF009  /* int16  cm added to every distance     */
 #define ATTRID_RADAR_DIST_SCALE         0xF00A  /* uint16 % applied before the offset    */
 #define ATTRID_RADAR_SAFE_MODE          0xF00F  /* uint8  1 = started without radar code */
+/* debug build for #4 */
+#define ATTRID_RADAR_RESET_CAUSE        0xF0E0  /* enum8  RESET_CAUSE_*                       */
+#define ATTRID_RADAR_RESET_RAW          0xF0E1  /* uint16 0x3b mark << 8 | timer status     */
+#define ATTRID_RADAR_BOOT_CNT           0xF0E2  /* uint8  boots without 30 min uptime       */
+
+#define RESET_CAUSE_POWER_ON            0       /* power loss or brown-out                  */
+#define RESET_CAUSE_WATCHDOG            1
+#define RESET_CAUSE_PIN                 2       /* power kept, not us: RST pin (or watchdog) */
+#define RESET_CAUSE_EXCEPTION           3
+#define RESET_CAUSE_SOFT                4       /* our own: OTA done, leave, handoff         */
 
 #define RADAR_DEFAULT_DIST_INTERVAL     0       /* the flood source stays off unless asked for */
 #define RADAR_DEFAULT_DIST_DEADBAND     25
@@ -47,6 +57,11 @@ typedef struct {
 extern zcl_radarAttr_t       g_zcl_radarAttrs;
 extern zcl_illuminanceAttr_t g_zcl_illuminanceAttrs;
 extern uint8_t               g_safe_mode;
+extern uint8_t               g_reset_cause;
+extern uint16_t              g_reset_raw;
+extern uint8_t               boot_cnt;
+
+void app_soft_reset(void);
 
 void app_radar_init(void);
 void app_radar_task(void);

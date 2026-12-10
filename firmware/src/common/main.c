@@ -11,11 +11,16 @@
 
 extern void user_init(bool isRetention);
 
+/* timer status at boot, before anything touches it: bit 3 hints at a watchdog reset (debug, #4) */
+u8 g_boot_tmr_sta;
+
 static _attribute_ram_code_sec_ bool started_by_tuya_bootloader(void) {
     return *((u32 *)(BOOTLOADER_MODE_MAIN_ADDR + FLASH_TLNK_FLAG_OFFSET)) == TL_START_UP_FLAG_WHOLE;
 }
 
 static __attribute__((noinline)) int flash_main(void) {
+    g_boot_tmr_sta = reg_tmr_sta;
+
     startup_state_e state = drv_platform_init();
 
     ensure_correct_ota_scheme();
