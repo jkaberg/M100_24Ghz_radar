@@ -160,7 +160,7 @@ const converted = {
             attribute: {ID: 0xf00f, type: UINT8},
             valueOn: [true, 1],
             valueOff: [false, 0],
-            description: 'Module started without the radar code (after repeated quick restarts). Zigbee and OTA still work; power-cycle to leave',
+            description: 'Module started without the radar code (after repeated quick restarts). Zigbee and OTA still work. Leave it powered for 30 min without a restart, then power-cycle once to leave',
             access: 'STATE_GET',
             entityCategory: 'diagnostic',
         }),
