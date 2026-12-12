@@ -122,6 +122,12 @@ There is no way back to the stock Tuya firmware without a wired flash.
   - `6565-5244-….zigbee` carries ours, for every update after that.
 
   Every build runs `tools/verify_image.py` and `tools/check_elf.py`.
+- A test build you flash yourself needs a fileVersion the device has not downloaded before: bump
+  `STACK_BUILD` in `version_cfg.h`. The SDK resumes an unfinished download when the offered
+  image has the same size, image type and fileVersion and more than 4 KiB was saved, so a
+  different file under a reused version is written on top of the old one and fails the CRC.
+  If that earlier download had finished with a valid CRC, the module installs the old image
+  without downloading anything. When patching an image header by hand, recompute the CRC too.
 - `tools/make_bundle.py` writes `dist/release/`: both OTA images, both converters, the offline zip,
   `SHA256SUMS` and `z2m_ota_index.json`, an OTA index with absolute release URLs. Users point z2m
   at `releases/latest/download/z2m_ota_index.json`, so publishing a release
