@@ -38,7 +38,7 @@ const stockS2 = {
 
 const converted = {
     zigbeeModel: ['ZY-M100-ZRD_1'],
-    model: 'ZY-M100-24GV2-ZRD',
+    model: 'ZY-M100-ZRD',
     vendor: 'Tuya',
     description: 'mmWave presence sensor (ZY-M100-24GV2 / ZY-M100-24GV3 / ZY-M100-S_2 / WZ-M100-W)',
     // z2m re-interviews a device after an OTA, but only reconfigures (binds + reporting) when the

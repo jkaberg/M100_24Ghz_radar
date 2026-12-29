@@ -13,13 +13,13 @@ the name on the box says little about the hardware inside.
 | ZY-M100-S_2 | `_TZE200_qasjif9e`, `_TZE204_ztqnh5cg`, `_TZE204_iadro9bf`, `_TZE284_iadro9bf` | Not tested, not offered the update |
 | ZY-M100-S_1 | `_TZE204_e5m9c5hl` | Being worked on in [#8](https://github.com/jkaberg/zy-m100-firmware/issues/8) |
 
-All supported models show up as `ZY-M100-24GV2-ZRD` after the update.
+All supported models show up as `ZY-M100-ZRD` after the update (`ZY-M100-24GV2-ZRD` with the v1.0.6 converter and older).
 
 ## What was tested
 
 | | 24GV2 | 24GV3 | S_2 |
 |---|---|---|---|
-| Sensors confirmed | 1 | 3 | 3 |
+| Sensors confirmed | 3 | 3 | 3 |
 | Update from stock over the air | yes | yes | yes |
 | Presence and illuminance | yes | yes | yes |
 | Changing settings | yes | yes | yes |

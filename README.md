@@ -57,7 +57,7 @@ Note that there's no way back to the stock firmware without opening the sensor a
    ```
 
 3. On the sensor's device page, go to OTA, select Check for update and then Update. It takes 10-20 minutes. Don't cut the power during the update, or for a minute afterwards.
-4. Select Permit join when it reaches 100 %. The sensor rejoins by itself and shows up as `ZY-M100-24GV2-ZRD`, whichever model you have.
+4. Select Permit join when it reaches 100 %. The sensor rejoins by itself and shows up as `ZY-M100-ZRD`, whichever model you have (`ZY-M100-24GV2-ZRD` with the v1.0.6 converter and older).
 
 In Home Assistant some entities change name, so check your automations: `presence` is now `occupancy`, `state` is `presence_state` and `distance` is `target_distance`.
 
