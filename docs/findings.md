@@ -16,15 +16,14 @@ backed by a dump, a disassembly, a log or a test. Sources are linked at the end.
 
 "WZ-M100-W" covers several boards. Some report `_TZE204_e5m9c5hl` (ZY-M100-S_1), others
 `_TZE204_ya4ft0w4` (24GV3). The older 5.8 GHz ZY-M100-L uses a Silabs **ZS3L** module instead.
-This project only targets `_TZE204_7gclukjs`.
+This page is about `_TZE204_7gclukjs` unless noted, see [Devices](devices.md) for what is
+supported.
 
-### The 24GV3 (`_TZE204_ya4ft0w4`), not supported yet
+### The 24GV3 (`_TZE204_ya4ft0w4`)
 
-Collected from public sources (issue #1) as groundwork for a V3 variant. Nothing below has been
-checked on a V3 unit by us, but one tester runs the test build
-([verification](verification.md#on-hardware)). The MCU side is reverse-engineered in
-[gd32-ya4ft0w4-protocol.md](gd32-ya4ft0w4-protocol.md), and v1.0.4 carries a `ya4ft0w4` variant
-for testing.
+Collected from public sources (issue #1) as groundwork for the V3 variant, which is supported
+since v1.0.4 and confirmed on testers' units ([verification](verification.md#on-hardware)). The
+MCU side is reverse-engineered in [gd32-ya4ft0w4-protocol.md](gd32-ya4ft0w4-protocol.md).
 
 - **Same Zigbee module as the V2.**
   - Andrik45719/ZY-M100#22 shows the z2m page of a `_TZE204_ya4ft0w4` unit (IEEE `0xa4c138…`)
@@ -33,7 +32,7 @@ for testing.
   - zigpy/zha `tests/data/devices/tze204-ya4ft0w4-ts0601-0x0000004a.json` has node descriptor
     manufacturer code 0x1141, max buffer 66, and OTA `current_file_version` 74 ("Zigbee module
     1.0.10"). All three match the V2 test unit.
-  - Unknown: the OTA `imageType`. Expected to be 0xD3A3 like the V2, but no published query found.
+  - The OTA `imageType` is 0xD3A3 like the V2, read from a tester's log.
 - **`_TZE200_ya4ft0w4` is different hardware.** The zha dump `tze200-ya4ft0w4-ts0601.json`
   reports manufacturer code 0x1234 and max buffer 108, so not the Telink module. z2m puts
   `_TZE204/_TZE200_ya4ft0w4` and `_TZE204/_TZE200_gkfbdvyx` in one definition. An OTA index

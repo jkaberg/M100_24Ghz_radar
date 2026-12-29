@@ -114,6 +114,16 @@ There is no way back to the stock Tuya firmware without a wired flash.
 
 ## Build
 
+Releases are built by [GitHub Actions](../.github/workflows/release.yml) when a `v*` tag is pushed.
+To build locally:
+
+```sh
+tools/setup.sh            # toolchain, Telink SDK 3.7.2.0, test dumps, python venv (sha256-checked)
+firmware/build.sh         # current version, with image and ELF checks
+make -C firmware/tests    # host tests, power-cut and NV simulations, GD32 frame check, fuzzing
+python3 tools/make_bundle.py   # dist/release/: images, converter, hosted OTA index, zip
+```
+
 - `tools/setup.sh` fetches the toolchain, the Telink SDK 3.7.2.0, the dumps used by the tests,
   and a Python venv. All checked by sha256.
 - `firmware/build.sh` builds the version in `src/include/version_cfg.h` and packages it twice as
