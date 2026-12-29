@@ -9,7 +9,7 @@ the name on the box says little about the hardware inside.
 | ZY-M100-24GV3 | `_TZE204_ya4ft0w4` | Supported from v1.0.4 |
 | ZY-M100-24GV3 | `_TZE200_ya4ft0w4` | Not supported, different Zigbee module |
 | ZY-M100-24GV3 | `_TZE204_gkfbdvyx`, `_TZE200_gkfbdvyx` | Not supported, different radar firmware |
-| ZY-M100-S_2 | `_TZE204_qasjif9e` | Confirmed working, supported from v1.0.6 (not released yet) |
+| ZY-M100-S_2 | `_TZE204_qasjif9e` | Supported from v1.0.6 |
 | ZY-M100-S_2 | `_TZE200_qasjif9e`, `_TZE204_ztqnh5cg`, `_TZE204_iadro9bf`, `_TZE284_iadro9bf` | Not tested, not offered the update |
 | ZY-M100-S_1 | `_TZE204_e5m9c5hl` | Being worked on in [#8](https://github.com/jkaberg/M100_24Ghz_radar/issues/8) |
 
