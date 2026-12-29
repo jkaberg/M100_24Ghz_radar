@@ -12,5 +12,5 @@
 
 ## Reporting a problem
 
-Open an [issue](https://github.com/jkaberg/M100_24Ghz_radar/issues) with the manufacturer name,
+Open an [issue](https://github.com/jkaberg/zy-m100-firmware/issues) with the manufacturer name,
 the firmware version, the z2m version and the z2m log from when it happened.

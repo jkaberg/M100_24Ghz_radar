@@ -51,7 +51,7 @@ Test unit (`_TZE204_7gclukjs`, stock Zigbee module 1.0.10 / MCU 1.0.0), z2m 2.14
 | Automatic reconfigure | With the converter's definition `version` set, z2m reconfigured the device by itself after a restart: "Successfully configured 'test_mmwave' (definition v1.0.3)". After an OTA, z2m re-interviews by itself, so the first update needs only Update + Permit join |
 
 24GV3 (`ya4ft0w4`), v1.0.4-rc1, first unit, reported by hawaltie in
-[issue #1](https://github.com/jkaberg/M100_24Ghz_radar/issues/1), 2026-11-25:
+[issue #1](https://github.com/jkaberg/zy-m100-firmware/issues/1), 2026-11-25:
 
 | Step | Result |
 |---|---|

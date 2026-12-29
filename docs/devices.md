@@ -11,7 +11,7 @@ the name on the box says little about the hardware inside.
 | ZY-M100-24GV3 | `_TZE204_gkfbdvyx`, `_TZE200_gkfbdvyx` | Not supported, different radar firmware |
 | ZY-M100-S_2 | `_TZE204_qasjif9e` | Supported from v1.0.6 |
 | ZY-M100-S_2 | `_TZE200_qasjif9e`, `_TZE204_ztqnh5cg`, `_TZE204_iadro9bf`, `_TZE284_iadro9bf` | Not tested, not offered the update |
-| ZY-M100-S_1 | `_TZE204_e5m9c5hl` | Being worked on in [#8](https://github.com/jkaberg/M100_24Ghz_radar/issues/8) |
+| ZY-M100-S_1 | `_TZE204_e5m9c5hl` | Being worked on in [#8](https://github.com/jkaberg/zy-m100-firmware/issues/8) |
 
 All supported models show up as `ZY-M100-24GV2-ZRD` after the update.
 
@@ -28,8 +28,8 @@ All supported models show up as `ZY-M100-24GV2-ZRD` after the update.
 | Longest run reported | not recorded | 75 h | 25 days |
 
 The full results are in [Verification](verification.md#on-hardware), and the reports in
-[#1](https://github.com/jkaberg/M100_24Ghz_radar/issues/1) (24GV3) and
-[#4](https://github.com/jkaberg/M100_24Ghz_radar/issues/4) (S_2).
+[#1](https://github.com/jkaberg/zy-m100-firmware/issues/1) (24GV3) and
+[#4](https://github.com/jkaberg/zy-m100-firmware/issues/4) (S_2).
 
 ## Differences between the models
 
@@ -44,7 +44,7 @@ On the S_2, writes to `presence_sensitivity` are accepted but do nothing, and th
 `detection_delay` setting isn't exposed yet.
 
 One S_2 left the network once, on the first reboot after the update. Permit join got it back,
-and it hasn't been seen since ([#5](https://github.com/jkaberg/M100_24Ghz_radar/issues/5)).
+and it hasn't been seen since ([#5](https://github.com/jkaberg/zy-m100-firmware/issues/5)).
 
 ## Why a variant has to be added by hand
 

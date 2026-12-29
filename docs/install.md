@@ -6,7 +6,7 @@ The short version is in the [README](../README.md#install). This page has the re
 
 ```sh
 curl -L -o <z2m data directory>/external_converters/zy-m100-zrd.mjs \
-  https://github.com/jkaberg/M100_24Ghz_radar/releases/latest/download/zy-m100-zrd.mjs
+  https://github.com/jkaberg/zy-m100-firmware/releases/latest/download/zy-m100-zrd.mjs
 ```
 
 The z2m data directory is the folder with `configuration.yaml`. One file covers the sensor both
@@ -19,7 +19,7 @@ section of Settings.
 ## Offline install
 
 Download `zy-m100-zrd-z2m-<version>.zip` from
-[Releases](https://github.com/jkaberg/M100_24Ghz_radar/releases) and unpack it into the z2m data
+[Releases](https://github.com/jkaberg/zy-m100-firmware/releases) and unpack it into the z2m data
 directory. It contains the converter, the images and `ota/local_ota_index.json`. Then use:
 
 ```yaml

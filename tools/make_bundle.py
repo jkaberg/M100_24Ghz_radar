@@ -66,7 +66,7 @@ def write_json(path, obj):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--repo', default='jkaberg/M100_24Ghz_radar')
+    ap.add_argument('--repo', default='jkaberg/zy-m100-firmware')
     ap.add_argument('--tag', help='release tag, default v<firmware version>')
     a = ap.parse_args()
     stock_names = ['_TZE204_7gclukjs', '_TZE204_ya4ft0w4', '_TZE204_qasjif9e']
