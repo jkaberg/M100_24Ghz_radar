@@ -69,7 +69,7 @@ def main():
     ap.add_argument('--repo', default='jkaberg/zy-m100-firmware')
     ap.add_argument('--tag', help='release tag, default v<firmware version>')
     a = ap.parse_args()
-    stock_names = ['_TZE204_7gclukjs', '_TZE204_ya4ft0w4', '_TZE204_qasjif9e']
+    stock_names = ['_TZE204_7gclukjs', '_TZE204_ya4ft0w4', '_TZE204_qasjif9e', '_TZE204_e5m9c5hl']
 
     # one firmware version per release, packaged with the stock ids and with ours
     from_tuya = sorted(glob.glob(os.path.join(ROOT, 'firmware', 'bin', '1141-d3a3-*-from-tuya.zigbee')))

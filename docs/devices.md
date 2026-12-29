@@ -11,7 +11,7 @@ the name on the box says little about the hardware inside.
 | ZY-M100-24GV3 | `_TZE204_gkfbdvyx`, `_TZE200_gkfbdvyx` | Not supported, different radar firmware |
 | ZY-M100-S_2 | `_TZE204_qasjif9e` | Supported from v1.0.6 |
 | ZY-M100-S_2 | `_TZE200_qasjif9e`, `_TZE204_ztqnh5cg`, `_TZE204_iadro9bf`, `_TZE284_iadro9bf` | Not tested, not offered the update |
-| ZY-M100-S_1 | `_TZE204_e5m9c5hl` | Being worked on in [#8](https://github.com/jkaberg/zy-m100-firmware/issues/8) |
+| ZY-M100-S_1 | `_TZE204_e5m9c5hl` | Added, not tested on hardware yet ([#8](https://github.com/jkaberg/zy-m100-firmware/issues/8)) |
 | ZY-M100-S_1 | `_TZE204_sxm7l9xa` | Not tested, not offered the update. Same datapoints as `_TZE204_e5m9c5hl` in Zigbee2MQTT, so it may follow #8 |
 | ZY-M100-L | `_TZE204_ztc6ggyl` | Not supported, the Zigbee module isn't confirmed |
 | ZG-204ZM | `_TZE200_2aaelwxk` | Not supported, a different sensor |

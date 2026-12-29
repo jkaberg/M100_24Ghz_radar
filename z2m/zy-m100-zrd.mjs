@@ -1,5 +1,5 @@
-// Zigbee2MQTT converter for the ZY-M100-24GV2 (_TZE204_7gclukjs), 24GV3 (_TZE204_ya4ft0w4) and
-// S_2 (_TZE204_qasjif9e) radars, one file for both states:
+// Zigbee2MQTT converter for the ZY-M100-24GV2 (_TZE204_7gclukjs), 24GV3 (_TZE204_ya4ft0w4),
+// S_2 (_TZE204_qasjif9e) and S_1 (_TZE204_e5m9c5hl) radars, one file for both states:
 //  - stock: z2m's built-in definition plus `ota: true`, so the custom firmware can be pushed to it;
 //  - converted (modelId ZY-M100-ZRD_1): the custom firmware, everything on the Occupancy Sensing
 //    cluster, radar values in attributes 0xF000-0xF00F (firmware/src/include/app_radar.h).
@@ -33,6 +33,14 @@ const stockV3 = {
 const stockS2 = {
     ...tuya.definitions.find((d) => d.model === 'ZY-M100-S_2'),
     fingerprint: [{modelID: 'TS0601', manufacturerName: '_TZE204_qasjif9e'}],
+    ota: true,
+};
+
+// S_1: the built-in definition also covers _TZE204_sxm7l9xa (not tested), so OTA is only enabled
+// for _TZE204_e5m9c5hl
+const stockS1 = {
+    ...tuya.definitions.find((d) => d.model === 'ZY-M100-S_1'),
+    fingerprint: [{modelID: 'TS0601', manufacturerName: '_TZE204_e5m9c5hl'}],
     ota: true,
 };
 
@@ -179,4 +187,4 @@ const converted = {
     ota: true,
 };
 
-export default [stock, stockV3, stockS2, converted];
+export default [stock, stockV3, stockS2, stockS1, converted];

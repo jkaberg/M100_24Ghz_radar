@@ -80,6 +80,33 @@ static const radar_variant_t variants[] = {
         .timeout_max_s  = 1500,
         .timeout_raw_per_s = 10,
     },
+    /*
+     * ZY-M100-S_1 (_TZE204_e5m9c5hl, also sold as Wenzhi WZ-M100-W). UNTESTED on hardware.
+     * DP map from the z2m definition and the stock dump: like the S_2, but on DPs 104-110. DP 105
+     * is the presence enum (0/1), distance and ranges in cm, sensitivity 0-9, timeout (DP 110) in
+     * deci-seconds. DP 111 (detection delay) is not mapped. ZT3L, 115200 baud, same frame version
+     * as the V2.
+     */
+    {
+        .pid            = "e5m9c5hl",
+        .dp_state       = 105,
+        .dp_presence    = RADAR_DP_NONE,
+        .dp_distance    = 109,
+        .dp_illuminance = 104,
+        .dp_move_sens   = 106,
+        .dp_pres_sens   = RADAR_DP_NONE,
+        .dp_range_min   = 108,
+        .dp_range_max   = 107,
+        .dp_timeout     = 110,
+        .distance_mm    = 10,
+        .distance_none  = 0,
+        .range_mm       = 10,
+        .sens_max       = 9,
+        .range_max_cm   = 950,
+        .timeout_min_s  = 1,
+        .timeout_max_s  = 1500,
+        .timeout_raw_per_s = 10,
+    },
 };
 
 const radar_variant_t *radar_variant_find(const char *pid) {
