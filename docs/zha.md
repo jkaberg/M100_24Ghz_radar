@@ -1,9 +1,14 @@
-# ZHA
+# Install with ZHA
+
+On Zigbee2MQTT? See [Install with Zigbee2MQTT](install.md).
 
 The firmware works on ZHA too. ZHA reads the same update index as Zigbee2MQTT, and a quirk adds
 the settings and the distance. It's confirmed by one user on a 24GV2 (`_TZE204_7gclukjs`) and a
 24GV3 (`_TZE204_ya4ft0w4`), see [#7](https://github.com/jkaberg/zy-m100-firmware/issues/7). The
 S_2 hasn't been tested on ZHA.
+
+You need the sensor paired and working in ZHA, close to the coordinator or a router and on stable
+power.
 
 Note that there's no way back to the stock firmware without opening the sensor and flashing it
 with a wire.

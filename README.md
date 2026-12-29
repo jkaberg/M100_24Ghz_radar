@@ -8,7 +8,7 @@
 
 Tuya ZY-M100 presence sensors flood your Zigbee network. They send the distance to the target about once a second, all the time, and a few of them can keep the whole network busy.
 
-This firmware stops that. It installs over the air from Zigbee2MQTT, so there's no soldering, no opening the sensor and no Tuya hub.
+This firmware stops that. It installs over the air from Zigbee2MQTT or ZHA, so there's no soldering, no opening the sensor and no Tuya hub.
 
 | Measured on | Stock | This firmware |
 |---|---|---|
@@ -22,11 +22,11 @@ This firmware stops that. It installs over the air from Zigbee2MQTT, so there's 
 - Distance is off by default. Turn it on with your own interval, from 1 second to 1 hour.
 - Distance can be calibrated, with an offset and a scale stored on the sensor.
 - Sensitivity settings are restored when the radar forgets them, eg. after a power cut.
-- New releases show up in Zigbee2MQTT as "update available".
+- New releases show up as an update in Zigbee2MQTT and ZHA.
 
 ## Supported devices
 
-Check the manufacturer on the device page in Zigbee2MQTT, not the name on the box. The same name is used for different hardware, "WZ-M100-W" is atleast three different sensors.
+Check the manufacturer on the device page in Zigbee2MQTT or ZHA, not the name on the box. The same name is used for different hardware, "WZ-M100-W" is atleast three different sensors.
 
 | Model | Manufacturer | Status |
 |---|---|---|
@@ -37,37 +37,22 @@ Check the manufacturer on the device page in Zigbee2MQTT, not the name on the bo
 
 Anything else is not supported, and the update isn't offered to it. [Devices](docs/devices.md) has what was tested on each model, the differences between them and the variants that don't work.
 
-## Requirements
-
-- Zigbee2MQTT 2.x, with the sensor paired and working.
-- The sensor close to the coordinator or a router, on stable power.
-
-On ZHA? It works there too, but it's less tested. Follow [ZHA](docs/zha.md) instead of the steps below.
-
 ## Install
+
+You need the sensor paired and working, on stable power and close to the coordinator or a router. Then follow the guide for your setup:
+
+- [Zigbee2MQTT](docs/install.md), 2.x
+- [ZHA](docs/zha.md), works but is less tested
 
 Note that there's no way back to the stock firmware without opening the sensor and flashing it with a wire.
 
-1. Put [`zy-m100-zrd.mjs`](https://github.com/jkaberg/zy-m100-firmware/releases/latest/download/zy-m100-zrd.mjs) in the `external_converters/` folder, next to your Zigbee2MQTT `configuration.yaml`.
-2. Add the update index to `configuration.yaml`, then restart Zigbee2MQTT. Your other devices still get their normal updates.
-
-   ```yaml
-   ota:
-     zigbee_ota_override_index_location: https://github.com/jkaberg/zy-m100-firmware/releases/latest/download/z2m_ota_index.json
-   ```
-
-3. On the sensor's device page, go to OTA, select Check for update and then Update. It takes 10-20 minutes. Don't cut the power during the update, or for a minute afterwards.
-4. Select Permit join when it reaches 100 %. The sensor rejoins by itself and shows up as `ZY-M100-ZRD`, whichever model you have (`ZY-M100-24GV2-ZRD` with the v1.0.6 converter and older).
-
-In Home Assistant some entities change name, so check your automations: `presence` is now `occupancy`, `state` is `presence_state` and `distance` is `target_distance`.
-
-[Install details](docs/install.md) covers offline install, later updates and what happens during the update. If something goes wrong, see [Troubleshooting](docs/troubleshooting.md).
+If something goes wrong, see [Troubleshooting](docs/troubleshooting.md).
 
 ## Documentation
 
 - [Devices](docs/devices.md): what's tested, and how the models differ
-- [Install details](docs/install.md): offline install and later updates
-- [ZHA](docs/zha.md): install and quirk for ZHA users
+- [Install with Zigbee2MQTT](docs/install.md): also offline install and later updates
+- [Install with ZHA](docs/zha.md): also the quirk and what's different on ZHA
 - [Settings](docs/settings.md): every value and setting explained
 - [Troubleshooting](docs/troubleshooting.md): failed updates, safe mode and re-pairing
 - [How it works](docs/how-it-works.md): firmware design, recovery and build
@@ -82,7 +67,7 @@ See [Build](docs/how-it-works.md#build).
 
 ## Help and feedback
 
-Open an [issue](https://github.com/jkaberg/zy-m100-firmware/issues). Include the manufacturer name, the firmware version and the Zigbee2MQTT log. If you have a variant that isn't on the list and want to help test, open one aswell.
+Open an [issue](https://github.com/jkaberg/zy-m100-firmware/issues). Include the manufacturer name, the firmware version and the Zigbee2MQTT or Home Assistant log. If you have a variant that isn't on the list and want to help test, open one aswell.
 
 ## Credits
 

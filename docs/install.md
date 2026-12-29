@@ -1,6 +1,35 @@
-# Install details
+# Install with Zigbee2MQTT
 
-The short version is in the [README](../README.md#install). This page has the rest.
+On ZHA? See [Install with ZHA](zha.md).
+
+You need Zigbee2MQTT (z2m) 2.x, with the sensor paired and working. Keep the sensor close to the
+coordinator or a router, on stable power.
+
+Note that there's no way back to the stock firmware without opening the sensor and flashing it
+with a wire.
+
+## Install
+
+1. Put [`zy-m100-zrd.mjs`](https://github.com/jkaberg/zy-m100-firmware/releases/latest/download/zy-m100-zrd.mjs)
+   in the `external_converters/` folder, next to your z2m `configuration.yaml`.
+2. Add the update index to `configuration.yaml`, then restart z2m. Your other devices still get
+   their normal updates.
+
+   ```yaml
+   ota:
+     zigbee_ota_override_index_location: https://github.com/jkaberg/zy-m100-firmware/releases/latest/download/z2m_ota_index.json
+   ```
+
+3. On the sensor's device page, go to OTA, select Check for update and then Update. It takes 10-20
+   minutes. Don't cut the power during the update, or for a minute afterwards.
+4. Select Permit join when it reaches 100 %. The sensor rejoins by itself and shows up as
+   `ZY-M100-ZRD`, whichever model you have (`ZY-M100-24GV2-ZRD` with the v1.0.6 converter and
+   older).
+
+In Home Assistant some entities change name, so check your automations: `presence` is now
+`occupancy`, `state` is `presence_state` and `distance` is `target_distance`.
+
+If something goes wrong, see [Troubleshooting](troubleshooting.md).
 
 ## Converter from the command line
 
