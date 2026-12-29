@@ -115,8 +115,11 @@ ZY-M100-S_2 (`qasjif9e`), v1.0.6, one unit, z2m 2.14, 2026-12-03:
 | Stock → v1.0.06 over the air | Offered by the OTA index on the `qasjif9e` fingerprint. Handoff and rejoin by itself, same IEEE |
 | Interview + Reconfigure | Identified as `ZY-M100-ZRD_1` / `v1.0.06`; binds and reporting as designed; `safe_mode` false |
 | Values | Occupancy immediate; `presence_state` follows it with its 10 s granularity, `move` never appears (presence is a plain bool; single sensitivity). Illuminance reports. Setting writes acked and reported back by the MCU |
-| Traffic | Stock: one full DP report every 1–2 s around the clock, ~73k messages a day with the room empty. Custom: ~6 messages an hour idle, at most one per 10 s with someone present |
-| Uptime | Two days continuous so far; the radar MCU's 72 h restart not observed yet |
+| Traffic | Stock: one full DP report every 1–2 s around the clock, ~73k messages a day with the room empty. Custom: 12 messages an hour idle, at most one per 10 s with someone present |
+| Idle traffic, 96 h capture | Every 300 s z2m publishes the state without a single changed value; these are most of the idle traffic. The phase follows the module's start (it moved with the power cut below), so it belongs to the 5 min MCU poll. A report in that exchange is not yet found in the code |
+| Power cut (15 s) | Rejoined by itself in under 45 s, same IEEE, `safe_mode` false, occupancy in the first message after it. Ranges 0–2.4 m and timeout 22 s unchanged. No sensitivity 0 on MQTT: the module starts with the attribute at 0 as well, so the 0 in the MCU's first dump is not a change and only the restored 8 is reported |
+| Uptime | On the network since the flash, 25 days. In the 96 h capture: no gap over 10 min, never offline, sensitivity 8, timeout 22 s and ranges unchanged throughout |
+| 72 h MCU restart | Not seen. The power cut set the MCU's start, and for 40 min around the mark (MQTT captured) the 5 min poll kept its phase and every message read sensitivity 8. So the MCU did not come up with a forgotten sensitivity in that window; whether it restarted at all can't be told over MQTT, and the 72 h timer is only known from the 24GV2 and 24GV3 |
 
 ## Residual risk
 
