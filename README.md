@@ -42,7 +42,7 @@ Anything else is not supported, and the update isn't offered to it. [Devices](do
 - Zigbee2MQTT 2.x, with the sensor paired and working.
 - The sensor close to the coordinator or a router, on stable power.
 
-ZHA isn't supported, but there's an experimental quirk in [#7](https://github.com/jkaberg/zy-m100-firmware/issues/7).
+On ZHA? It works there too, but it's less tested. Follow [ZHA](docs/zha.md) instead of the steps below.
 
 ## Install
 
@@ -67,6 +67,7 @@ In Home Assistant some entities change name, so check your automations: `presenc
 
 - [Devices](docs/devices.md): what's tested, and how the models differ
 - [Install details](docs/install.md): offline install and later updates
+- [ZHA](docs/zha.md): install and quirk for ZHA users
 - [Settings](docs/settings.md): every value and setting explained
 - [Troubleshooting](docs/troubleshooting.md): failed updates, safe mode and re-pairing
 - [How it works](docs/how-it-works.md): firmware design, recovery and build
