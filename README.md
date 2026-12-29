@@ -33,7 +33,7 @@ Check the manufacturer on the device page in Zigbee2MQTT or ZHA, not the name on
 | ZY-M100-24GV2 | `_TZE204_7gclukjs` | Confirmed working |
 | ZY-M100-24GV3 | `_TZE204_ya4ft0w4` | Confirmed working, on three sensors |
 | ZY-M100-S_2 | `_TZE204_qasjif9e` | Confirmed working, on three sensors. Needs v1.0.6 or newer |
-| ZY-M100-S_1 | `_TZE204_e5m9c5hl` | Being worked on ([#8](https://github.com/jkaberg/zy-m100-firmware/issues/8)) |
+| ZY-M100-S_1 | `_TZE204_e5m9c5hl` | Not tested yet ([#8](https://github.com/jkaberg/zy-m100-firmware/issues/8)) |
 
 Anything else is not supported, and the update isn't offered to it. [Devices](docs/devices.md) has what was tested on each model, the differences between them and the variants that don't work.
 

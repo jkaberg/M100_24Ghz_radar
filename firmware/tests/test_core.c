@@ -155,7 +155,7 @@ static void test_product_id(void) {
     CHECK_EQ(tuya_product_id((const uint8_t *)json, (uint16_t)strlen(json), pid, sizeof(pid)), 8);
     CHECK(strcmp(pid, "7gclukjs") == 0);
     CHECK(radar_variant_find(pid) != NULL);
-    CHECK(radar_variant_find("e5m9c5hl") == NULL);
+    CHECK(radar_variant_find("sxm7l9xa") == NULL);
     CHECK(radar_variant_find("ya4ft0w") == NULL);
     CHECK(radar_variant_find("7gclukj") == NULL);
     CHECK(radar_variant_find("7gclukjsx") == NULL);
@@ -565,6 +565,53 @@ static void test_s2(void) {
     CHECK_EQ(r.range_min_cm, 75);
 }
 
+static void test_s1(void) {
+    radar_t r;
+    uint8_t st[8], buf[16];
+    tuya_dp_t dp;
+    uint16_t off;
+
+    CHECK(radar_variant_find("e5m9c5hl") != NULL);
+    radar_init(&r, radar_variant_find("e5m9c5hl"), 0, 25);
+
+    dp = mkdp(105, TUYA_DP_ENUM, 1, st);
+    CHECK_EQ(radar_on_dp(&r, &dp, 0), RADAR_CHG_STATE | RADAR_CHG_PRESENCE);
+    CHECK_EQ(r.presence, 1);
+    CHECK_EQ(radar_on_dp(&r, &dp, 100), 0);            /* repeat dropped */
+    dp = mkdp(105, TUYA_DP_ENUM, 0, st);
+    CHECK_EQ(radar_on_dp(&r, &dp, 1000), RADAR_CHG_STATE | RADAR_CHG_PRESENCE);
+    CHECK_EQ(r.presence, 0);
+
+    dp = mkdp(109, TUYA_DP_VALUE, 293, st);            /* distance off by default: stays silent */
+    CHECK_EQ(radar_on_dp(&r, &dp, 0), 0);
+    CHECK_EQ(r.distance_cm, 293);
+    dp = mkdp(104, TUYA_DP_VALUE, 7, st);
+    CHECK_EQ(radar_on_dp(&r, &dp, 0), RADAR_CHG_ILLUMINANCE);
+    dp = mkdp(108, TUYA_DP_VALUE, 90, st);
+    CHECK_EQ(radar_on_dp(&r, &dp, 0), RADAR_CHG_RANGE_MIN);
+    CHECK_EQ(r.range_min_cm, 90);
+    dp = mkdp(107, TUYA_DP_VALUE, 300, st);
+    CHECK_EQ(radar_on_dp(&r, &dp, 0), RADAR_CHG_RANGE_MAX);
+    CHECK_EQ(r.range_max_cm, 300);
+    dp = mkdp(110, TUYA_DP_VALUE, 300, st);
+    CHECK_EQ(radar_on_dp(&r, &dp, 0), RADAR_CHG_TIMEOUT);
+    CHECK_EQ(r.timeout_s, 30);
+
+    radar_build_setting(&r, RADAR_SET_TIMEOUT, 30, buf, sizeof(buf));
+    off = 0;
+    tuya_dp_next(buf, 8, &off, &dp);
+    CHECK_EQ(dp.id, 110);
+    CHECK_EQ(tuya_dp_u32(&dp), 300);
+    radar_build_setting(&r, RADAR_SET_MOVE_SENS, 99, buf, sizeof(buf));
+    off = 0;
+    tuya_dp_next(buf, 8, &off, &dp);
+    CHECK_EQ(dp.id, 106);
+    CHECK_EQ(tuya_dp_u32(&dp), 9);
+    CHECK_EQ(radar_build_setting(&r, RADAR_SET_PRES_SENS, 5, buf, sizeof(buf)), 0);
+    dp = mkdp(1, TUYA_DP_BOOL, 1, st);                 /* the other variants' DPs mean nothing here */
+    CHECK_EQ(radar_on_dp(&r, &dp, 0), 0);
+}
+
 int main(void) {
     test_build_and_parse();
     test_parser_resync();
@@ -580,6 +627,7 @@ int main(void) {
     test_lux();
     test_v3();
     test_s2();
+    test_s1();
 
     printf("%d checks, %d failed\n", checks, fails);
     return fails ? 1 : 0;
