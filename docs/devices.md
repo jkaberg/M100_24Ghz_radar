@@ -1,6 +1,6 @@
 # Devices
 
-Go by the manufacturer name on the device page in Zigbee2MQTT. All of these are `TS0601`, and
+Go by the manufacturer name on the device page in Zigbee2MQTT or ZHA. Most of these are `TS0601`, and
 the name on the box says little about the hardware inside.
 
 | Model | Manufacturer | Status |
@@ -12,6 +12,9 @@ the name on the box says little about the hardware inside.
 | ZY-M100-S_2 | `_TZE204_qasjif9e` | Supported from v1.0.6 |
 | ZY-M100-S_2 | `_TZE200_qasjif9e`, `_TZE204_ztqnh5cg`, `_TZE204_iadro9bf`, `_TZE284_iadro9bf` | Not tested, not offered the update |
 | ZY-M100-S_1 | `_TZE204_e5m9c5hl` | Being worked on in [#8](https://github.com/jkaberg/zy-m100-firmware/issues/8) |
+| ZY-M100-S_1 | `_TZE204_sxm7l9xa` | Not tested, not offered the update. Same datapoints as `_TZE204_e5m9c5hl` in Zigbee2MQTT, so it may follow #8 |
+| ZY-M100-L | `_TZE204_ztc6ggyl` | Not supported, the Zigbee module isn't confirmed |
+| ZG-204ZM | `_TZE200_2aaelwxk` | Not supported, a different sensor |
 
 All supported models show up as `ZY-M100-ZRD` after the update (`ZY-M100-24GV2-ZRD` with the v1.0.6 converter and older).
 
